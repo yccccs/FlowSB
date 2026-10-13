@@ -149,6 +149,28 @@ class ModelTests(unittest.TestCase):
         self.assertGreater(logs['AtoB/NCE'], 0)
         self.assertGreater(sum(p.grad.abs().sum().item() for p in model.projector.parameters()), 0)
 
+    def test_batch_two_and_single_bridge_step(self):
+        self.opt.num_timesteps = 1
+        model = FlowSBModel(self.opt)
+        first = {key: value.repeat(2, 1, 1, 1) for key, value in self.first.items()}
+        second = {key: value.repeat(2, 1, 1, 1) for key, value in self.second.items()}
+        logs = model.optimize(first, second)
+        self.assertEqual(logs['AtoB/time'], 0.)
+        self.assertEqual(logs['BtoA/time'], 1.)
+        self.assertTrue(all(np.isfinite(v) for v in logs.values()))
+
+    def test_loss_weights_and_real_time_entropy_factor(self):
+        for forward, direction in ((True, 'AtoB'), (False, 'BtoA')):
+            batch = self.batch(forward)
+            total, logs = self.model.generator_loss(direction, batch)
+            remaining = 1 - batch['time'][0].item() if forward else batch['time'][0].item()
+            expected_sb = (logs[direction + '/transport']
+                           - 2*self.opt.tau*remaining*logs[direction + '/entropy_proxy'])
+            self.assertAlmostEqual(logs[direction + '/SB'], expected_sb, places=6)
+            weighted = sum(getattr(self.opt, 'lambda_' + name) * logs[direction + '/' + name]
+                           for name in ('GAN', 'SB', 'MIND', 'FM', 'cyc'))
+            self.assertAlmostEqual(total.item(), weighted, places=6)
+
     def test_deterministic_sampling_reuses_z(self):
         x = self.first['A']
         z = self.model.latent(x)
