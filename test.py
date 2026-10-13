@@ -28,7 +28,7 @@ def test(opt):
     output = Path(opt.results_dir) / opt.name / ('%s_step_%d_%s' % (opt.phase, step, mode))
     metrics = evaluate(model, loader, opt.num_test, output, directions,
                        opt.deterministic, save_all=True, seed=opt.seed)
-    report = dict(checkpoint=str(Path(opt.checkpoint).resolve()), step=step, mode=mode,
+    report = dict(checkpoint=str(Path(opt.checkpoint).absolute()), step=step, mode=mode,
                   seed=opt.seed, metrics=metrics)
     output.mkdir(parents=True, exist_ok=True)
     (output / 'metrics.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
