@@ -1,103 +1,93 @@
+"""Train the one shared FlowSB generator in both directions."""
+import json
+import math
 import time
+from argparse import Namespace
+from pathlib import Path
 import torch
-from options.train_options import TrainOptions
-from data import create_dataset
-from models import create_model
-from util.visualizer import Visualizer
-from util.util import copyconf
+from data.ixi_dataset import create_loader
+from models.flow_sb_model import FlowSBModel
+from options.flow_options import parse_options
+from util.evaluation import evaluate
+from util.runtime import seed_everything, restore_rng, save_checkpoint, append_json
+
+
+def train(opt):
+    checkpoint = torch.load(opt.resume, map_location='cpu') if opt.resume else None
+    if checkpoint is not None:
+        # Architecture, losses, data and RNG seed follow the saved experiment.
+        overrides = {key: getattr(opt, key) for key in
+                     ('resume', 'device', 'max_steps', 'print_freq', 'save_freq', 'val_freq', 'val_limit')}
+        opt = Namespace(**dict(checkpoint['options'], **overrides))
+    seed_everything(opt.seed)
+    directory = Path(opt.checkpoints_dir) / opt.name
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / 'options.json').write_text(json.dumps(vars(opt), indent=2), encoding='utf-8')
+    model = FlowSBModel(opt)
+    epoch_start, batch_start, step, best_score = 1, 0, 0, -float('inf')
+    if checkpoint is not None:
+        model.load_state_dict(checkpoint['model'])
+        for optimizer, state in zip(model.optimizers, checkpoint['optimizers']):
+            optimizer.load_state_dict(state)
+        epoch_start, batch_start, step = checkpoint['epoch'], checkpoint['batch'], checkpoint['step']
+        best_score = checkpoint['best_score']
+        restore_rng(checkpoint['rng'])
+        del checkpoint
+    val_loader = create_loader(opt, 'val')
+    print('FlowSB device=%s G_parameters=%d data=%s' %
+          (model.device, sum(p.numel() for p in model.G.parameters()), opt.dataroot), flush=True)
+    last_validation = -1
+
+    def validate(epoch, batch):
+        nonlocal best_score, last_validation
+        metrics = evaluate(model, val_loader, opt.val_limit,
+                           output=directory / 'validation' / ('step_%06d' % step), seed=opt.seed)
+        append_json(directory / 'validation.jsonl', dict(step=step, epoch=epoch, metrics=metrics))
+        print('VALIDATION step=%d %s' % (step, json.dumps(metrics)), flush=True)
+        score = sum(m['PSNR'] + 20 * m['SSIM'] for m in metrics.values()) / 2
+        if score > best_score:
+            best_score = score
+            save_checkpoint(model, directory / 'best.pt', epoch, batch, step, best_score)
+        last_validation = step
+
+    for epoch in range(epoch_start, opt.epochs + opt.decay_epochs + 1):
+        first = create_loader(opt, 'train', epoch, stream=0)
+        second = create_loader(opt, 'train', epoch, stream=1)
+        lr_scale = 1 - max(0, epoch - opt.epochs) / (opt.decay_epochs + 1)
+        for optimizer in model.optimizers:
+            for group in optimizer.param_groups:
+                group['lr'] = opt.lr * lr_scale
+        for batch_index, (data, independent) in enumerate(zip(first, second)):
+            if epoch == epoch_start and batch_index < batch_start:
+                continue
+            started = time.perf_counter()
+            losses = model.optimize(data, independent)
+            # A numerical failure must stop the run before another optimizer iteration.
+            if not all(math.isfinite(value) for value in losses.values()):
+                raise FloatingPointError('Nonfinite training statistics: %s' % losses)
+            step += 1
+            next_batch = batch_index + 1
+            record = dict(step=step, epoch=epoch, batch=next_batch,
+                          seconds=time.perf_counter() - started, lr=opt.lr * lr_scale, **losses)
+            if model.device.type == 'cuda':
+                record['peak_memory_mib'] = torch.cuda.max_memory_allocated(model.device) / 2**20
+            append_json(directory / 'train.jsonl', record)
+            if step % opt.print_freq == 0 or step == 1:
+                print(json.dumps(record), flush=True)
+            if step % opt.val_freq == 0:
+                validate(epoch, next_batch)
+            if step % opt.save_freq == 0:
+                save_checkpoint(model, directory / 'latest.pt', epoch, next_batch, step, best_score)
+            if opt.max_steps and step >= opt.max_steps:
+                if last_validation != step:
+                    validate(epoch, next_batch)
+                save_checkpoint(model, directory / 'latest.pt', epoch, next_batch, step, best_score)
+                print('Completed requested verification steps: %d' % step, flush=True)
+                return
+        if last_validation != step:
+            validate(epoch + 1, 0)
+        save_checkpoint(model, directory / 'latest.pt', epoch + 1, 0, step, best_score)
 
 
 if __name__ == '__main__':
-    opt = TrainOptions().parse()   # get training options
-    dataset = create_dataset(opt)  # create a dataset given opt.dataset_mode and other options
-    dataset2 = create_dataset(opt)
-    dataset_size = len(dataset)    # get the number of images in the dataset.
-
-    val_opt = copyconf(
-        opt, phase='val', isTrain=False, dataset_mode='unaligned',
-        serial_batches=True, no_flip=True, batch_size=1, num_threads=0,
-        preprocess='resize', load_size=opt.crop_size, max_dataset_size=float('inf'),
-    )
-    val_dataset = create_dataset(val_opt)
-    val_data = val_dataset.dataset
-
-    model = create_model(opt)      # create a model given opt.model and other options
-    print('The number of training images = %d' % dataset_size)
-
-    visualizer = Visualizer(opt)   # create a visualizer that display/save images and plots
-    opt.visualizer = visualizer
-    total_iters = 0                # the total number of training iterations
-
-    optimize_time = 0.1
-
-    best_score = 0.0
-
-    times = []
-    for epoch in range(opt.epoch_count, opt.n_epochs + opt.n_epochs_decay + 1):    # outer loop for different epochs; we save the model by <epoch_count>, <epoch_count>+<save_latest_freq>
-        epoch_start_time = time.time()  # timer for entire epoch
-        iter_data_time = time.time()    # timer for data loading per iteration
-        epoch_iter = 0                  # the number of training iterations in current epoch, reset to 0 every epoch
-        visualizer.reset()              # reset the visualizer: make sure it saves the results to HTML at least once every epoch
-
-        dataset.set_epoch(epoch)
-        for i, (data,data2) in enumerate(zip(dataset,dataset2)):  # inner loop within one epoch
-            iter_start_time = time.time()  # timer for computation per iteration
-            if total_iters % opt.print_freq == 0:
-                t_data = iter_start_time - iter_data_time
-
-            batch_size = data["A"].size(0)
-            total_iters += batch_size
-            epoch_iter += batch_size
-            if len(opt.gpu_ids) > 0:
-                torch.cuda.synchronize()
-            optimize_start_time = time.time()
-            if epoch == opt.epoch_count and i == 0:
-                model.data_dependent_initialize(data,data2)
-                model.setup(opt)               # regular setup: load and print networks; create schedulers
-                model.parallelize()
-            model.set_input(data,data2)  # unpack data from dataset and apply preprocessing
-            model.optimize_parameters()   # calculate loss functions, get gradients, update network weights
-            if len(opt.gpu_ids) > 0:
-                torch.cuda.synchronize()
-            optimize_time = (time.time() - optimize_start_time) / batch_size * 0.005 + 0.995 * optimize_time
-
-            if total_iters % opt.display_freq == 0:   # display images on visdom and save images to a HTML file
-                save_result = total_iters % opt.update_html_freq == 0
-                model.compute_visuals()
-                visualizer.display_current_results(model.get_current_visuals(), epoch, save_result)
-
-            if total_iters % opt.print_freq == 0:    # print training losses and save logging information to the disk
-                losses = model.get_current_losses()
-                visualizer.print_current_losses(epoch, epoch_iter, losses, optimize_time, t_data)
-                if opt.display_id is None or opt.display_id > 0:
-                    visualizer.plot_current_losses(epoch, float(epoch_iter) / dataset_size, losses)
-
-            if total_iters % opt.save_latest_freq == 0:   # cache our latest model every <save_latest_freq> iterations
-                print('saving the latest model (epoch %d, total_iters %d)' % (epoch, total_iters))
-                print(opt.name)  # it's useful to occasionally show the experiment name on console
-                save_suffix = 'iter_%d' % total_iters if opt.save_by_iter else 'latest'
-                model.save_networks(save_suffix)
-
-                val_visuals = {}
-                iter_metrics = model.validate(val_dataset, visuals=val_visuals)
-                visualizer.print_validation_metrics(epoch, total_iters, iter_metrics, save_suffix)
-                visualizer.plot_validation_metrics(epoch, float(epoch_iter) / dataset_size, iter_metrics)
-                visualizer.display_validation_timesteps(val_visuals, epoch, sample_name='validation sample 1', iters=total_iters)
-                score = iter_metrics['PSNR'] + iter_metrics['SSIM'] * 20
-                if score > best_score:
-                    best_score = score
-                    model.save_networks('best')
-                    print('saving the best model (epoch %d, iters %d) with PSNR %d SSIM % d score %d '
-                          % (epoch, total_iters, iter_metrics['PSNR'], iter_metrics['SSIM'], score))
-
-            iter_data_time = time.time()
-
-        if epoch % opt.save_epoch_freq == 0:              # cache our model every <save_epoch_freq> epochs
-            print('saving the model at the end of epoch %d, iters %d' % (epoch, total_iters))
-            model.save_networks('latest')
-            model.save_networks(epoch)
-            epoch_metrics = model.validate(val_dataset)
-            visualizer.print_validation_metrics(epoch, total_iters, epoch_metrics, epoch)
-
-        print('End of epoch %d / %d \t Time Taken: %d sec' % (epoch, opt.n_epochs + opt.n_epochs_decay, time.time() - epoch_start_time))
-        model.update_learning_rate()                     # update learning rates at the end of every epoch.
+    train(parse_options(training=True))
