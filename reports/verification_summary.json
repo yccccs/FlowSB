@@ -1,0 +1,153 @@
+{
+  "steps": 301,
+  "finite": true,
+  "peak_allocated_mib": 4373.51171875,
+  "mean_step_seconds_excluding_warmups": 1.6926405548494985,
+  "validation": [
+    {
+      "step": 100,
+      "epoch": 1,
+      "metrics": {
+        "AtoB": {
+          "PSNR": 12.237604857750153,
+          "SSIM": 0.15291626394071955,
+          "out_of_range": 0.20671005249023439,
+          "num_images": 20
+        },
+        "BtoA": {
+          "PSNR": 13.032579384333161,
+          "SSIM": 0.18970718395391267,
+          "out_of_range": 0.15527267456054689,
+          "num_images": 20
+        }
+      }
+    },
+    {
+      "step": 200,
+      "epoch": 1,
+      "metrics": {
+        "AtoB": {
+          "PSNR": 14.98984320823978,
+          "SSIM": 0.07495137967879836,
+          "out_of_range": 0.09333114624023438,
+          "num_images": 20
+        },
+        "BtoA": {
+          "PSNR": 14.346287694042507,
+          "SSIM": 0.0421039676928906,
+          "out_of_range": 0.322735595703125,
+          "num_images": 20
+        }
+      }
+    },
+    {
+      "step": 300,
+      "epoch": 1,
+      "metrics": {
+        "AtoB": {
+          "PSNR": 13.428045708174285,
+          "SSIM": -0.030183164681592267,
+          "out_of_range": 0.48018417358398435,
+          "num_images": 20
+        },
+        "BtoA": {
+          "PSNR": 14.208305456944132,
+          "SSIM": 0.08041259870586462,
+          "out_of_range": 0.00055999755859375,
+          "num_images": 20
+        }
+      }
+    },
+    {
+      "step": 301,
+      "epoch": 1,
+      "metrics": {
+        "AtoB": {
+          "PSNR": 13.44138550434061,
+          "SSIM": -0.031903716714588456,
+          "out_of_range": 0.48032608032226565,
+          "num_images": 20
+        },
+        "BtoA": {
+          "PSNR": 14.371339617724555,
+          "SSIM": 0.08271956962731855,
+          "out_of_range": 0.00050506591796875,
+          "num_images": 20
+        }
+      }
+    }
+  ],
+  "tail100": {
+    "G": {
+      "min": 0.5215640962123871,
+      "mean": 0.745962583720684,
+      "max": 1.1188177168369293
+    },
+    "grad_norm": {
+      "min": 3.5271575450897217,
+      "mean": 16.80218365907669,
+      "max": 62.74232864379883
+    },
+    "AtoB/velocity_rms": {
+      "min": 0.10607229173183441,
+      "mean": 0.34442352391779424,
+      "max": 0.7657854557037354
+    },
+    "BtoA/velocity_rms": {
+      "min": 0.11745551228523254,
+      "mean": 0.3589972736686468,
+      "max": 0.8009880781173706
+    },
+    "AtoB/E": {
+      "min": 6.405608654022217,
+      "mean": 6.929813981056213,
+      "max": 7.5261311531066895
+    },
+    "BtoA/E": {
+      "min": 5.430889129638672,
+      "mean": 6.867990856170654,
+      "max": 9.93250560760498
+    }
+  },
+  "full_validation": {
+    "checkpoint": "F:\\AI\\FlowSB\\checkpoints\\flowsb_v1_verify\\latest.pt",
+    "step": 301,
+    "mode": "bridge",
+    "seed": 0,
+    "metrics": {
+      "AtoB": {
+        "PSNR": 13.568746448682651,
+        "SSIM": -0.035379285986627235,
+        "out_of_range": 0.5011577606201172,
+        "num_images": 200
+      },
+      "BtoA": {
+        "PSNR": 14.385695383684656,
+        "SSIM": 0.043469279313427915,
+        "out_of_range": 0.0010711669921875,
+        "num_images": 200
+      }
+    }
+  },
+  "deterministic_smoke": {
+    "checkpoint": "F:\\AI\\FlowSB\\checkpoints\\flowsb_v1_verify\\latest.pt",
+    "step": 301,
+    "mode": "deterministic",
+    "seed": 0,
+    "metrics": {
+      "AtoB": {
+        "PSNR": 13.296631610500583,
+        "SSIM": -0.04623939896567414,
+        "out_of_range": 0.484625244140625,
+        "num_images": 5
+      },
+      "BtoA": {
+        "PSNR": 14.334145980014389,
+        "SSIM": 0.11847692223447981,
+        "out_of_range": 0.001043701171875,
+        "num_images": 5
+      }
+    }
+  },
+  "unit_tests_passed": 18
+}

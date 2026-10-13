@@ -4,6 +4,8 @@
 研究规格见 [UNSB_Bidirectional_Shared_Flow_v1.md](UNSB_Bidirectional_Shared_Flow_v1.md)。
 本目录仅服务 FlowSB；原始对照保留在相邻的 UNSB 目录和本仓库初始提交 `73da53b0`。
 
+本轮实现、试训练结果及已知问题见 [V1 验证报告](reports/V1_VERIFICATION.md)。
+
 ## 使用
 
 在本目录运行，使用已有 UNSB 环境，无需安装其他模型、Visdom 或编译 CUDA 扩展：
