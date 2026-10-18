@@ -1,6 +1,17 @@
 # FlowSB 项目记忆
 
-快照日期：2026-10-14。以当前代码、日志和用户最新要求为准。
+快照日期：2026-10-18。以当前代码、日志和用户最新要求为准。
+
+## V2 实施状态（2026-10-18）
+
+- 当前按 `FlowSB_V2_Stochastic_Interpolant_Implementation_Plan.md` 实施；以下 V1 记录保留为历史快照。
+- 新增不接收 Z 的噪声分支、修正终点及共同伪耦合的位移均值/噪声回归；保留干净 SelfFM/Cycle 和原 D/E、数据与评估职责。
+- 三个新参数：noise_blocks=2、lambda_mean=1、lambda_noise=1；默认实验名 flowsb_v2_si。
+- 检查点 format_version=2，train/test 共用版本读取入口；V1 不作为 V2 续训或测试输入，不做静默迁移。
+- 7 项纯数学测试、12 项无优化器更新的模型/梯度/检查点单元检查通过，语法和 diff 检查通过。
+- 用户明确本轮不启动本地训练验证。未运行训练更新、GPU 试训练、完整恢复重放或质量评估；详细范围见 `reports/V2_IMPLEMENTATION.md`。
+- V2 分支为 `codex/flowsb-v2-si`，远端为 `git@github.com:yccccs/FlowSB.git`；以 Git 实际提交和远端状态为准。
+- 保留本地用户的 dataroot 修改、monitor.ipynb 和 train command.txt，不纳入 V2 提交；不改相邻 UNSB 和理论目录。
 
 ## 范围
 
