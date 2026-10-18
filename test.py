@@ -2,16 +2,15 @@
 import json
 from argparse import Namespace
 from pathlib import Path
-import torch
 from data.ixi_dataset import create_loader
 from models.flow_sb_model import FlowSBModel
 from options.flow_options import parse_options
 from util.evaluation import evaluate
-from util.runtime import seed_everything
+from util.runtime import seed_everything, load_checkpoint
 
 
 def test(opt):
-    checkpoint = torch.load(opt.checkpoint, map_location='cpu')
+    checkpoint = load_checkpoint(opt.checkpoint)
     config = Namespace(**checkpoint['options'])
     # Network architecture and bridge parameters come from the training checkpoint.
     config.device, config.dataroot = opt.device, opt.dataroot

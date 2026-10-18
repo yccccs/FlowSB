@@ -19,6 +19,9 @@ def initialize(module):
         if isinstance(layer, ConditionalResidual):
             with torch.no_grad():
                 layer.style.bias[:layer.channels].fill_(1)
+        if isinstance(layer, NoiseHead):
+            nn.init.zeros_(layer.up[-1].weight)
+            nn.init.zeros_(layer.up[-1].bias)
     return module
 
 
@@ -80,8 +83,45 @@ class ConditionalResidual(nn.Module):
         return x + out
 
 
+def _decoder(channels, width):
+    return nn.Sequential(
+        Upsample(4 * width), nn.Conv2d(4 * width, 2 * width, 3, padding=1),
+        nn.InstanceNorm2d(2 * width), nn.ReLU(),
+        Upsample(2 * width), nn.Conv2d(2 * width, width, 3, padding=1),
+        nn.InstanceNorm2d(width), nn.ReLU(), nn.ReflectionPad2d(3),
+        nn.Conv2d(width, channels, 7))
+
+
+class TimeResidual(nn.Module):
+    def __init__(self, channels):
+        super().__init__()
+        self.conv1 = nn.Conv2d(channels, channels, 3)
+        self.conv2 = nn.Conv2d(channels, channels, 3)
+        self.norm1 = nn.InstanceNorm2d(channels)
+        self.norm2 = nn.InstanceNorm2d(channels)
+        self.time = nn.Linear(channels, channels)
+
+    def forward(self, x, time):
+        out = self.norm1(self.conv1(F.pad(x, (1, 1, 1, 1), mode='reflect')))
+        out = F.relu(out + self.time(time)[:, :, None, None])
+        out = self.norm2(self.conv2(F.pad(out, (1, 1, 1, 1), mode='reflect')))
+        return x + out
+
+
+class NoiseHead(nn.Module):
+    def __init__(self, channels, width, blocks):
+        super().__init__()
+        self.residual = nn.ModuleList([TimeResidual(4 * width) for _ in range(blocks)])
+        self.up = _decoder(channels, width)
+
+    def forward(self, x, time):
+        for layer in self.residual:
+            x = layer(x, time)
+        return self.up(x)
+
+
 class VelocityGenerator(nn.Module):
-    def __init__(self, channels=1, width=64, blocks=9, latent_layers=3):
+    def __init__(self, channels=1, width=64, blocks=9, latent_layers=3, noise_blocks=2):
         super().__init__()
         self.latent_dim = 4 * width
         self.stem = nn.Sequential(nn.ReflectionPad2d(3), nn.Conv2d(channels, width, 7),
@@ -91,31 +131,44 @@ class VelocityGenerator(nn.Module):
                           nn.InstanceNorm2d(width * mult * 2), nn.ReLU(),
                           Downsample(width * mult * 2)) for mult in (1, 2)])
         self.residual = nn.ModuleList([ConditionalResidual(4 * width) for _ in range(blocks)])
-        self.up = nn.Sequential(
-            Upsample(4 * width), nn.Conv2d(4 * width, 2 * width, 3, padding=1),
-            nn.InstanceNorm2d(2 * width), nn.ReLU(),
-            Upsample(2 * width), nn.Conv2d(2 * width, width, 3, padding=1),
-            nn.InstanceNorm2d(width), nn.ReLU(), nn.ReflectionPad2d(3),
-            nn.Conv2d(width, channels, 7))
+        self.up = _decoder(channels, width)
         self.time = TimeEmbedding(width, 4 * width)
         self.latent = nn.Sequential(*[
             layer for _ in range(latent_layers + 1)
             for layer in (nn.Linear(4 * width, 4 * width), nn.LeakyReLU(0.2))])
         self.feature_channels = [width, 2 * width, 4 * width, 4 * width]
+        self.noise_head = NoiseHead(channels, width, noise_blocks)
 
-    def forward(self, x, time, z, encode_only=False):
-        time = self.time(time)
-        z = self.latent(z * torch.rsqrt(z.square().mean(1, keepdim=True) + 1e-8))
+    def _encode(self, x):
         x = self.stem(x)
         features = [x]
         for layer in self.down:
             x = layer(x)
             features.append(x)
+        return features
+
+    def _displacement_features(self, x, time, z):
+        z = self.latent(z * torch.rsqrt(z.square().mean(1, keepdim=True) + 1e-8))
         for layer in self.residual:
             x = layer(x, time, z)
+        return x
+
+    def forward(self, x, time, z, encode_only=False):
+        time = self.time(time)
+        features = self._encode(x)
+        x = self._displacement_features(features[-1], time, z)
         if encode_only:
             return features + [x]
         return self.up(x)
+
+    def forward_fields(self, x, time, z):
+        time = self.time(time)
+        encoded = self._encode(x)[-1]
+        displacement = self.up(self._displacement_features(encoded, time, z))
+        return displacement, self.noise_head(encoded, time)
+
+    def predict_noise(self, x, time):
+        return self.noise_head(self._encode(x)[-1], self.time(time))
 
 
 class DiscriminatorBlock(nn.Module):

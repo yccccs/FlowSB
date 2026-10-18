@@ -1,4 +1,4 @@
-"""Canonical time is A=0, B=1; velocity always points from A to B."""
+"""Canonical time is A=0, B=1; displacement always points from A to B."""
 import torch
 
 
@@ -15,10 +15,20 @@ def endpoint(state, time, velocity, forward):
     return state + distance[:, None, None, None] * velocity
 
 
-def transition(state, time, next_time, velocity, tau, noise):
+def gamma(time, tau):
+    return (tau * time * (1 - time)).sqrt()
+
+
+def corrected_endpoint(state, time, displacement, noise_prediction, tau, forward):
+    return (endpoint(state, time, displacement, forward)
+            - gamma(time, tau)[:, None, None, None] * noise_prediction)
+
+
+def transition(state, time, next_time, target_endpoint, tau, noise):
     """Conditional Brownian bridge step; both endpoint variances are zero."""
     delta = next_time - time
     remaining = torch.where(delta > 0, 1 - time, time)
-    variance = tau * delta.abs() * (1 - delta.abs() / remaining)
-    return (state + delta[:, None, None, None] * velocity
+    alpha = delta.abs() / remaining
+    variance = tau * delta.abs() * (1 - alpha)
+    return (state + alpha[:, None, None, None] * (target_endpoint - state)
             + variance.clamp_min(0).sqrt()[:, None, None, None] * noise)

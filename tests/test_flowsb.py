@@ -5,13 +5,13 @@ from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 import torch
-from models.bridge import endpoint, time_grid, transition
+from models.bridge import endpoint, corrected_endpoint, gamma, time_grid, transition
 from models.flow_sb_model import FlowSBModel, set_grad
 from models.losses_sesim import MINDLoss
 from options.flow_options import parse_options
 from data.ixi_dataset import create_loader
 from util.evaluation import evaluate
-from util.runtime import seed_everything, rng_state, restore_rng, save_checkpoint
+from util.runtime import seed_everything, rng_state, restore_rng, save_checkpoint, load_checkpoint
 
 
 def options():
@@ -20,6 +20,59 @@ def options():
 
 
 class BridgeTests(unittest.TestCase):
+    def test_corrected_endpoints_and_boundary(self):
+        x, displacement, eta = torch.randn(3, 3, 1, 8, 8)
+        t = torch.tensor([0., .37, 1.])
+        g = gamma(t, .2)[:, None, None, None]
+        left = corrected_endpoint(x, t, displacement, eta, .2, False)
+        right = corrected_endpoint(x, t, displacement, eta, .2, True)
+        self.assertTrue(torch.allclose(right - left, displacement, atol=1e-6))
+        weight = t[:, None, None, None]
+        self.assertTrue(torch.allclose((1-weight)*left + weight*right, x-g*eta, atol=1e-6))
+        for forward in (True, False):
+            clean = endpoint(x, t, displacement, forward)
+            corrected = corrected_endpoint(x, t, displacement, eta, .2, forward)
+            self.assertTrue(torch.equal(clean[[0, 2]], corrected[[0, 2]]))
+            self.assertTrue(torch.equal(clean, corrected_endpoint(
+                x, t, displacement, torch.zeros_like(eta), .2, forward)))
+
+    def test_gaussian_conditional_fields(self):
+        # Independent unit-variance Gaussian endpoints: Var(Xt)=(1-t)^2+t^2+gamma^2.
+        t, tau = torch.tensor([.2, .7]), .3
+        x = torch.tensor([1., -2.])[:, None, None, None]
+        variance = (1-t).square() + t.square() + tau*t*(1-t)
+        score = -x / variance[:, None, None, None]
+        a = (2*t-1)[:, None, None, None] * x / variance[:, None, None, None]
+        eta = -gamma(t, tau)[:, None, None, None] * score
+        left = corrected_endpoint(x, t, a, eta, tau, False)
+        right = corrected_endpoint(x, t, a, eta, tau, True)
+        self.assertTrue(torch.allclose(left, (1-t)[:, None, None, None]*x/variance[:, None, None, None]))
+        self.assertTrue(torch.allclose(right, t[:, None, None, None]*x/variance[:, None, None, None]))
+        uf = (right-x)/(1-t)[:, None, None, None]
+        ub = (x-left)/t[:, None, None, None]
+        b = a - .5*tau*(1-2*t)[:, None, None, None]*score
+        self.assertTrue(torch.allclose(uf-ub, tau*score, atol=1e-6))
+        self.assertTrue(torch.allclose((uf+ub)/2, b, atol=1e-6))
+        for next_t, target in ((t+.1, right), (t-.1, left)):
+            h = (next_t-t).abs()
+            remaining = torch.where(next_t > t, 1-t, t)
+            alpha = h/remaining
+            noise = torch.ones_like(x)
+            actual = transition(x, t, next_t, target, tau, noise)
+            expected = x + alpha[:, None, None, None]*(target-x)
+            expected += (tau*h*(1-alpha)).sqrt()[:, None, None, None]*noise
+            self.assertTrue(torch.allclose(actual, expected))
+        for next_t, target in ((torch.ones_like(t), right), (torch.zeros_like(t), left)):
+            self.assertTrue(torch.allclose(transition(x, t, next_t, target, tau, x*1e6), target))
+
+    def test_cross_loss_expectation_does_not_penalize_variance(self):
+        samples = torch.tensor([-1., 3.])
+        target = 2.
+        cross = ((samples[:, None]-target)*(samples[None, :]-target)).mean()
+        self.assertEqual(cross.item(), (samples.mean()-target).square().item())
+        self.assertGreater((samples-target).square().mean().item(), cross.item())
+        self.assertLess(((samples[0]-target)*(samples[1]-target)).item(), 0)
+
     def test_grid_and_single_step(self):
         self.assertTrue(torch.allclose(time_grid(5, 'cpu'), torch.tensor([0., .5, .74, .86, .94, 1.])))
         self.assertTrue(torch.equal(time_grid(1, 'cpu'), torch.tensor([0., 1.])))
@@ -39,14 +92,14 @@ class BridgeTests(unittest.TestCase):
             remain = 1-t if next_t > t else t
             delta = next_t-t
             sigma = (.2 * abs(delta) * (1-abs(delta)/remain)) ** .5
-            actual = transition(x, time, next_time, v, .2, noise)
+            actual = transition(x, time, next_time, endpoint(x, time, v, next_t > t), .2, noise)
             self.assertTrue(torch.allclose(actual, x + delta*v + sigma*noise, atol=1e-6))
 
     def test_final_variance_zero(self):
         x, v = torch.randn(2, 1, 8, 8), torch.randn(2, 1, 8, 8)
         for start, end, forward in ((.94, 1., True), (.5, 0., False)):
             t, s = torch.full((2,), start), torch.full((2,), end)
-            actual = transition(x, t, s, v, .3, torch.randn_like(x)*1e6)
+            actual = transition(x, t, s, endpoint(x, t, v, forward), .3, torch.randn_like(x)*1e6)
             self.assertTrue(torch.allclose(actual, endpoint(x, t, v, forward), atol=1e-6))
 
 
@@ -82,11 +135,125 @@ class ModelTests(unittest.TestCase):
         for key in ('state', 'state2', 'fake', 'fake2', 'boundary'):
             self.assertFalse(batch[key].requires_grad)
 
+    def test_noise_independent_of_latent_and_feature_interface(self):
+        g, x, t = self.model.G, self.first['A'], torch.tensor([.4])
+        # Nonzero output weights ensure independence is not merely zero initialization.
+        self.assertEqual(g.predict_noise(x, t).abs().sum().item(), 0)
+        with torch.no_grad():
+            g.noise_head.up[-1].weight.fill_(.01)
+        z1, z2 = self.model.latent(x), self.model.latent(x)
+        a1, eta1 = g.forward_fields(x, t, z1)
+        a2, eta2 = g.forward_fields(x, t, z2)
+        self.assertTrue(torch.equal(eta1, eta2))
+        self.assertTrue(torch.equal(eta1, g.predict_noise(x, t)))
+        self.assertTrue(torch.equal(a1, g(x, t, z1)))
+        self.assertFalse(torch.equal(a1, a2))
+        self.assertEqual([f.size(1) for f in g(x, t, z1, encode_only=True)], g.feature_channels)
+
+    def test_interpolant_labels_and_both_student_gradients(self):
+        for forward in (True, False):
+            batch = self.batch(forward)
+            batch['source'].requires_grad_()
+            captured = []
+            original = self.model.G._displacement_features
+            def capture(x, time, z):
+                out = original(x, time, z)
+                out.retain_grad()
+                captured.append((x, out, z))
+                return out
+            with patch.object(self.model.G, '_displacement_features', side_effect=capture):
+                loss, metrics = self.model.interpolant_loss(batch, torch.tensor([.5]))
+                loss.backward()
+            self.assertIsNone(batch['source'].grad)
+            self.assertEqual(len(captured), 2)
+            for _, output, _ in captured:
+                self.assertGreater(output.grad.abs().sum().item(), 0)
+            self.assertFalse(torch.equal(captured[0][2], captured[1][2]))
+            self.assertAlmostEqual(loss.item(), .5*(metrics['mean']+metrics['noise']), places=5)
+
+    def test_noise_and_corrected_endpoint_gradients(self):
+        g, x, t = self.model.G, self.first['A'], torch.tensor([.5])
+        (g.predict_noise(x, t)-1).square().mean().backward()
+        self.assertGreater(g.noise_head.up[-1].weight.grad.abs().sum().item(), 0)
+        with torch.no_grad():
+            g.noise_head.up[-1].weight.fill_(.01)
+        g.zero_grad(set_to_none=True)
+        (g.predict_noise(x, t)-1).square().mean().backward()
+        for parameter in (g.stem[1].weight, g.noise_head.residual[0].conv1.weight):
+            self.assertGreater(parameter.grad.abs().sum().item(), 0)
+        for forward in (True, False):
+            g.zero_grad(set_to_none=True)
+            fields = g.forward_fields(x, t, self.model.latent(x))
+            corrected_endpoint(x, t, *fields, self.opt.tau, forward).square().mean().backward()
+            self.assertGreater(g.noise_head.up[-1].weight.grad.abs().sum().item(), 0)
+
+    def test_interpolant_uses_canonical_detached_pairs(self):
+        time = torch.tensor([.3, .8])
+        source = torch.ones(2, 1, 8, 8, requires_grad=True)
+        boundary = 3 * source
+        xi = torch.full_like(source, .7)
+        for forward in (True, False):
+            x0, x1 = (source, boundary) if forward else (boundary, source)
+            target = (x1-x0).detach()
+            with patch('torch.randn_like', return_value=xi), \
+                    patch.object(self.model.G, 'forward_fields', return_value=(target, xi)) as fields, \
+                    patch.object(self.model.G, 'forward', return_value=target) as displacement:
+                loss, metrics = self.model.interpolant_loss(
+                    dict(source=source, boundary=boundary, forward=forward), time)
+            state = fields.call_args[0][0]
+            weight = time[:, None, None, None]
+            expected = (1-weight)*x0 + weight*x1 + gamma(time, self.opt.tau)[:, None, None, None]*xi
+            self.assertTrue(torch.equal(state, expected))
+            self.assertFalse(state.requires_grad)
+            self.assertTrue(torch.equal(state, displacement.call_args[0][0]))
+            self.assertEqual(loss.item(), 0)
+            self.assertEqual(metrics['mean'], 0)
+            self.assertEqual(metrics['noise'], 0)
+
+    def test_internal_generation_losses_reach_noise_head(self):
+        set_grad([self.model.D, self.model.E], False)
+        for forward, direction in ((True, 'AtoB'), (False, 'BtoA')):
+            batch = self.batch(forward)
+            batch['time'] = torch.tensor([.5])
+            for active in ('GAN', 'SB', 'MIND'):
+                for name in ('GAN', 'SB', 'MIND', 'FM', 'cyc'):
+                    setattr(self.opt, 'lambda_' + name, float(name == active))
+                self.model.G.zero_grad(set_to_none=True)
+                loss, _ = self.model.generator_loss(direction, batch)
+                loss.backward()
+                gradient = self.model.G.noise_head.up[-1].weight.grad
+                self.assertGreater(gradient.abs().sum().item(), 0, direction + '/' + active)
+
+    def test_checkpoint_version_and_inference_noise_head(self):
+        temporary_root = Path('runs')
+        temporary_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=temporary_root) as tmp:
+            path = Path(tmp) / 'state.pt'
+            save_checkpoint(self.model, path, 1, 0, 0, 0.)
+            state = load_checkpoint(path)
+            inference = FlowSBModel(self.opt, training=False)
+            inference.G.load_state_dict({key[2:]: value for key, value in state['model'].items()
+                                         if key.startswith('G.')})
+            self.assertEqual(state['format_version'], 2)
+            parameters = {id(p) for group in self.model.optimizer_G.param_groups for p in group['params']}
+            self.assertTrue(all(id(p) in parameters for p in self.model.G.noise_head.parameters()))
+            for key, value in self.model.G.state_dict().items():
+                self.assertTrue(torch.equal(value, inference.G.state_dict()[key]), key)
+            state.pop('format_version')
+            torch.save(state, path)
+            with self.assertRaisesRegex(ValueError, 'V1'):
+                load_checkpoint(path)
+
     def test_all_losses_update_shared_generator(self):
         before = self.model.G.up[-1].weight.detach().clone()
         logs = self.model.optimize(self.first, self.second)
         self.assertTrue(all(np.isfinite(v) for v in logs.values()))
         self.assertGreater(logs['grad_norm'], 0)
+        expected = sum(getattr(self.opt, 'lambda_' + name) * logs[direction + '/' + name]
+                       for direction in ('AtoB', 'BtoA')
+                       for name in ('GAN', 'SB', 'MIND', 'FM', 'cyc'))
+        expected += self.opt.lambda_mean*logs['SI/mean'] + self.opt.lambda_noise*logs['SI/noise']
+        self.assertAlmostEqual(logs['G'], expected, places=5)
         self.assertFalse(torch.equal(before, self.model.G.up[-1].weight))
         self.assertEqual(sum(isinstance(m, type(self.model.G)) for m in self.model.modules()), 1)
         for direction in ('AtoB', 'BtoA'):
@@ -116,7 +283,8 @@ class ModelTests(unittest.TestCase):
         loss, _ = self.model.generator_loss('AtoB', batch)
         loss.backward()
         handle.remove()
-        boundary, student = calls[1], calls[2]
+        boundary = next(call for call in calls if call[0][0] is batch['source'])
+        student = next(call for call in calls if call[0][0] is not batch['source'])
         self.assertFalse(student[0][0].requires_grad)
         self.assertEqual(boundary[0][2].data_ptr(), student[0][2].data_ptr())
         grad = boundary[1].grad
@@ -135,10 +303,12 @@ class ModelTests(unittest.TestCase):
             loss, _ = self.model.generator_loss('BtoA', batch)
             loss.backward()
         handle.remove()
-        self.assertEqual(calls[1][0][2].data_ptr(), calls[2][0][2].data_ptr())
-        self.assertTrue(calls[2][0][0].requires_grad)
-        self.assertGreater(calls[1][1].grad.abs().sum().item(), 0)
-        self.assertGreater(calls[2][1].grad.abs().sum().item(), 0)
+        outward = next(call for call in calls if call[0][0] is batch['source'])
+        returned = next(call for call in calls if call[0][0] is not batch['source'])
+        self.assertEqual(outward[0][2].data_ptr(), returned[0][2].data_ptr())
+        self.assertTrue(returned[0][0].requires_grad)
+        self.assertGreater(outward[1].grad.abs().sum().item(), 0)
+        self.assertGreater(returned[1].grad.abs().sum().item(), 0)
 
     def test_optional_nce_edge_and_core_ablation(self):
         self.opt.lambda_NCE = self.opt.lambda_edge = .1
@@ -190,7 +360,9 @@ class ModelTests(unittest.TestCase):
             path = Path(tmp) / 'state.pt'
             save_checkpoint(self.model, path, 1, 1, 1, 0.)
             expected = self.model.optimize(self.first, self.second)
-            state = torch.load(path)
+            state = load_checkpoint(path)
+            self.assertEqual(state['format_version'], 2)
+            self.assertIn('G.noise_head.up.9.weight', state['model'])
             resumed = FlowSBModel(self.opt)
             resumed.load_state_dict(state['model'])
             for optimizer, saved in zip(resumed.optimizers, state['optimizers']):
@@ -200,6 +372,10 @@ class ModelTests(unittest.TestCase):
             self.assertEqual(expected, actual)
             for key, value in self.model.state_dict().items():
                 self.assertTrue(torch.equal(value, resumed.state_dict()[key]), key)
+            state.pop('format_version')
+            torch.save(state, path)
+            with self.assertRaisesRegex(ValueError, 'V1'):
+                load_checkpoint(path)
 
     def test_evaluation_restores_rng_and_training_mode(self):
         batch = dict(self.first, A_path=['a.png'], B_path=['a.png'])

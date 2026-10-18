@@ -3,9 +3,9 @@ import argparse
 
 
 def parse_options(training=True, args=None):
-    parser = argparse.ArgumentParser(description='Bidirectional shared-velocity FlowSB')
+    parser = argparse.ArgumentParser(description='FlowSB V2 stochastic-interpolant bridges')
     parser.add_argument('--dataroot', default='./dataset/IXI_png_cut')
-    parser.add_argument('--name', default='flowsb_v1')
+    parser.add_argument('--name', default='flowsb_v2_si')
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--num_threads', type=int, default=0)
@@ -16,6 +16,7 @@ def parse_options(training=True, args=None):
         parser.add_argument('--ngf', type=int, default=64)
         parser.add_argument('--ndf', type=int, default=64)
         parser.add_argument('--blocks', type=int, default=9)
+        parser.add_argument('--noise_blocks', type=int, default=2)
         parser.add_argument('--latent_layers', type=int, default=3)
         parser.add_argument('--num_timesteps', type=int, default=5)
         parser.add_argument('--tau', type=float, default=0.01)
@@ -29,6 +30,8 @@ def parse_options(training=True, args=None):
         parser.add_argument('--lambda_MIND', type=float, default=0.1)
         parser.add_argument('--lambda_FM', type=float, default=1.)
         parser.add_argument('--lambda_cyc', type=float, default=1.)
+        parser.add_argument('--lambda_mean', type=float, default=1.)
+        parser.add_argument('--lambda_noise', type=float, default=1.)
         parser.add_argument('--lambda_edge', type=float, default=0.)
         parser.add_argument('--lambda_NCE', type=float, default=0.)
         parser.add_argument('--num_patches', type=int, default=256)
@@ -45,5 +48,6 @@ def parse_options(training=True, args=None):
         parser.add_argument('--direction', choices=['both', 'AtoB', 'BtoA'], default='both')
         parser.add_argument('--phase', choices=['val', 'test'], default='test')
         parser.add_argument('--num_test', type=int, default=0, help='0 evaluates the full split')
-        parser.add_argument('--deterministic', action='store_true', help='Fixed z, no bridge noise')
+        parser.add_argument('--deterministic', action='store_true',
+                            help='Fixed z, no bridge noise; retains endpoint correction (not probability-flow ODE)')
     return parser.parse_args(args)

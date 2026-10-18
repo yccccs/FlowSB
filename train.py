@@ -9,11 +9,11 @@ from data.ixi_dataset import create_loader
 from models.flow_sb_model import FlowSBModel
 from options.flow_options import parse_options
 from util.evaluation import evaluate
-from util.runtime import seed_everything, restore_rng, save_checkpoint, append_json
+from util.runtime import seed_everything, restore_rng, save_checkpoint, load_checkpoint, append_json
 
 
 def train(opt):
-    checkpoint = torch.load(opt.resume, map_location='cpu') if opt.resume else None
+    checkpoint = load_checkpoint(opt.resume) if opt.resume else None
     if checkpoint is not None:
         # Architecture, losses, data and RNG seed follow the saved experiment.
         overrides = {key: getattr(opt, key) for key in
@@ -34,7 +34,7 @@ def train(opt):
         restore_rng(checkpoint['rng'])
         del checkpoint
     val_loader = create_loader(opt, 'val')
-    print('FlowSB device=%s G_parameters=%d data=%s' %
+    print('FlowSB V2 SI device=%s G_parameters=%d data=%s' %
           (model.device, sum(p.numel() for p in model.G.parameters()), opt.dataroot), flush=True)
     last_validation = -1
 

@@ -28,13 +28,20 @@ def restore_rng(state):
 
 
 def save_checkpoint(model, path, epoch, batch, step, best_score):
-    payload = dict(model=model.state_dict(), optimizers=[o.state_dict() for o in model.optimizers],
+    payload = dict(format_version=2, model=model.state_dict(), optimizers=[o.state_dict() for o in model.optimizers],
                    options=vars(model.opt), epoch=epoch, batch=batch, step=step,
                    best_score=best_score, rng=rng_state())
     path = Path(path)
     temporary = path.with_suffix('.tmp')
     torch.save(payload, temporary)
     temporary.replace(path)
+
+
+def load_checkpoint(path):
+    payload = torch.load(path, map_location='cpu')
+    if payload.get('format_version') != 2:
+        raise ValueError('FlowSB V2 requires a format_version=2 checkpoint; V1 resume and migration are unsupported.')
+    return payload
 
 
 def append_json(path, record):
