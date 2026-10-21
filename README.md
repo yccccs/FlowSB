@@ -50,7 +50,9 @@ V2 已完成代码接入，检查范围见 [V2 实施报告](reports/V2_IMPLEMEN
 `--direction AtoB` / `BtoA` 可单向运行，默认两个方向。
 `--deterministic` 固定同一个 z、关闭桥增量噪声，仍使用修正终点；这是确定性诊断，不是概率流 ODE，也不关闭噪声修正。
 模型结构、图像尺寸、桥步数和 tau 从检查点读取；输出按实验、数据划分、训练步数、采样模式和方向分目录。
-默认评估完整 test 集，`--num_test` 可限制图片数。PNG 仅展示时裁剪，PSNR/SSIM 使用原始预测。
+默认评估完整 test 集，`--num_test` 可限制图片数。测试 PSNR/SSIM 使用最终预测裁剪到 `[-1,1]` 后的数值；
+`metrics.json` 以 `metric_prediction_range` 标明范围。越界比例与 `prediction.npy` 仍保留原始预测，PNG 按有效范围显示。
+训练期间的验证仍使用原始预测计算指标。
 
 ```powershell
 & F:\Environment\UNSB\python.exe -B -m unittest discover -s tests -v
@@ -112,7 +114,7 @@ Sobel/NCE 默认关闭，以 `--lambda_edge`、`--lambda_NCE` 独立启用。
 其余主干层级保持两次抗混叠下采样、条件残差块、两次抗混叠上采样，最终为线性速度头。
 旧终点生成器权重不能直接当作 FlowSB 速度模型继续训练。
 
-输入仍为 `[-1,1]` 灰度图。无界速度和含噪状态可能产生越界预测，训练/指标不裁剪；
+输入仍为 `[-1,1]` 灰度图。无界速度和含噪状态可能产生越界预测，训练和训练验证不裁剪，测试仅在计算 PSNR/SSIM 前裁剪最终预测；
 日志保留 `velocity_rms` 字段名，其值实际为位移输出 RMS；继续记录预测范围、越界比例和 G 梯度范数。
 新增方向 `mean`、`noise`、`correction_rms`，以及双向平均 `SI/mean`、`SI/noise`、`SI/displacement_variance` 和辅助时间均值 `SI/time`。
 位移方差诊断为两方向的 `0.5*mean((A1-A2)^2)` 再平均；日志 `G` 包含所有加权生成损失。

@@ -1,4 +1,4 @@
-"""Evaluate both directions with one saved FlowSB generator."""
+"""Evaluate both directions, clipping final predictions to [-1, 1] for metrics."""
 import json
 from argparse import Namespace
 from pathlib import Path
@@ -26,9 +26,9 @@ def test(opt):
     mode = 'deterministic' if opt.deterministic else 'bridge'
     output = Path(opt.results_dir) / opt.name / ('%s_step_%d_%s' % (opt.phase, step, mode))
     metrics = evaluate(model, loader, opt.num_test, output, directions,
-                       opt.deterministic, save_all=True, seed=opt.seed)
+                       opt.deterministic, save_all=True, seed=opt.seed, clip_prediction=True)
     report = dict(checkpoint=str(Path(opt.checkpoint).absolute()), step=step, mode=mode,
-                  seed=opt.seed, metrics=metrics)
+                  seed=opt.seed, metric_prediction_range=[-1, 1], metrics=metrics)
     output.mkdir(parents=True, exist_ok=True)
     (output / 'metrics.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     print(json.dumps(report, indent=2))

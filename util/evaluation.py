@@ -1,4 +1,4 @@
-"""Bidirectional evaluation on raw predictions; PNGs are clipped only for display."""
+"""Bidirectional metrics with optional clipping; saved predictions remain raw."""
 from pathlib import Path
 from itertools import islice
 import numpy as np
@@ -8,13 +8,17 @@ from skimage.metrics import peak_signal_noise_ratio, structural_similarity
 from .runtime import rng_state, restore_rng, seed_everything
 
 
-def image_metrics(prediction, target):
-    prediction = (prediction.detach().cpu().double().numpy()[0, 0] + 1) / 2
+def image_metrics(prediction, target, clip_prediction=False):
+    prediction = prediction.detach().cpu().double().numpy()[0, 0]
+    out_of_range = float(np.mean((prediction < -1) | (prediction > 1)))
+    if clip_prediction:
+        prediction = np.clip(prediction, -1, 1)
+    prediction = (prediction + 1) / 2
     target = (target.detach().cpu().double().numpy()[0, 0] + 1) / 2
     return dict(PSNR=float(peak_signal_noise_ratio(target, prediction, data_range=1)),
                 SSIM=float(structural_similarity(target, prediction, data_range=1,
                            win_size=11, gaussian_weights=True, sigma=1.5, use_sample_covariance=False)),
-                out_of_range=float(np.mean((prediction < 0) | (prediction > 1))))
+                out_of_range=out_of_range)
 
 
 def save_image(tensor, path):
@@ -24,7 +28,8 @@ def save_image(tensor, path):
 
 @torch.no_grad()
 def evaluate(model, loader, limit=0, output=None, directions=('AtoB', 'BtoA'),
-             deterministic=False, save_all=False, seed=0):
+             deterministic=False, save_all=False, seed=0, clip_prediction=False):
+    """Optionally clip PSNR/SSIM inputs; retain raw range diagnostics and NPYs."""
     random_state = rng_state()
     training = model.training
     result = {direction: [] for direction in directions}
@@ -38,7 +43,7 @@ def evaluate(model, loader, limit=0, output=None, directions=('AtoB', 'BtoA'),
                 source, target = (batch[k].to(model.device) for k in (source_key, target_key))
                 prediction, states = model.sample(source, forward, deterministic=deterministic,
                                                    return_states=True)
-                result[direction].append(image_metrics(prediction, target))
+                result[direction].append(image_metrics(prediction, target, clip_prediction))
                 if output is not None and (save_all or index == 0):
                     directory = Path(output) / direction / Path(batch[source_key + '_path'][0]).stem
                     directory.mkdir(parents=True, exist_ok=True)
