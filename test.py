@@ -26,7 +26,7 @@ def test(opt):
     mode = 'deterministic' if opt.deterministic else 'bridge'
     output = Path(opt.results_dir) / opt.name / ('%s_step_%d_%s' % (opt.phase, step, mode))
     metrics = evaluate(model, loader, opt.num_test, output, directions,
-                       opt.deterministic, save_all=True, seed=opt.seed, clip_prediction=True)
+                       opt.deterministic, save_all=True, seed=opt.seed)
     report = dict(checkpoint=str(Path(opt.checkpoint).absolute()), step=step, mode=mode,
                   seed=opt.seed, metric_prediction_range=[-1, 1], metrics=metrics)
     output.mkdir(parents=True, exist_ok=True)

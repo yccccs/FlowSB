@@ -27,7 +27,7 @@ V2 已完成代码接入，检查范围见 [V2 实施报告](reports/V2_IMPLEMEN
 
 `max_steps` 是累计优化步数，达到后做最终验证并保存，然后正常退出。
 `val_limit=0` 验证完整验证集。训练损失每步写入 `train.jsonl`，控制台按 `print_freq` 输出。
-`validation.jsonl` 分别记录两个方向的 PSNR、SSIM 和越界像素比例。
+`validation.jsonl` 分别记录两个方向裁剪后的 PSNR、SSIM，以及裁剪前的平均/最大越界幅度；`metric_prediction_range=[-1,1]` 标记指标口径。
 验证图片包含真实积分状态；最终未裁剪预测另存 `prediction.npy`。
 
 恢复 V2 完整训练状态（检查点 `format_version=2`）：
@@ -37,7 +37,8 @@ V2 已完成代码接入，检查范围见 [V2 实施报告](reports/V2_IMPLEMEN
 ```
 
 恢复沿用检查点的数据、网络、损失和学习率配置；可覆盖设备、最大步数及日志/保存/验证频率。
-保存 G、D、E、可选 NCE 投影器、三个优化器、epoch/batch 游标、best 分数和随机状态。
+保存 G、D、E、可选 NCE 投影器、三个优化器、epoch/batch 游标、best 分数、指标范围标记和随机状态。
+旧检查点没有裁剪指标标记，其历史 best 分数在续训时重置，首个新口径验证结果重新建立 `best.pt`；带标记的检查点继续沿用已保存的 best 分数。
 两个数据流的采样和图像增强由 epoch/stream/index 决定，因此跳过已处理批次不改变后续随机样本。
 跨硬件/CUDA 版本不承诺逐位复现。V1 检查点不能作为 V2 续训或测试输入；本轮不提供权重迁移，V2 从头训练。
 
@@ -50,9 +51,9 @@ V2 已完成代码接入，检查范围见 [V2 实施报告](reports/V2_IMPLEMEN
 `--direction AtoB` / `BtoA` 可单向运行，默认两个方向。
 `--deterministic` 固定同一个 z、关闭桥增量噪声，仍使用修正终点；这是确定性诊断，不是概率流 ODE，也不关闭噪声修正。
 模型结构、图像尺寸、桥步数和 tau 从检查点读取；输出按实验、数据划分、训练步数、采样模式和方向分目录。
-默认评估完整 test 集，`--num_test` 可限制图片数。测试 PSNR/SSIM 使用最终预测裁剪到 `[-1,1]` 后的数值；
-`metrics.json` 以 `metric_prediction_range` 标明范围。越界比例与 `prediction.npy` 仍保留原始预测，PNG 按有效范围显示。
-训练期间的验证仍使用原始预测计算指标。
+默认评估完整 test 集，`--num_test` 可限制图片数。训练验证和测试统一使用与 PNG 保存相同的 `[-1,1]` 裁剪，再计算 PSNR/SSIM；
+指标保留量化前的浮点精度，映射到 `[0,1]` 后使用 `data_range=1`。`metrics.json` 以 `metric_prediction_range` 标明范围。
+越界幅度由裁剪前的预测计算，`prediction.npy` 保存原始预测，PNG 按有效范围显示。
 
 ```powershell
 & F:\Environment\UNSB\python.exe -B -m unittest discover -s tests -v
@@ -117,11 +118,14 @@ Sobel/NCE 默认关闭，以 `--lambda_edge`、`--lambda_NCE` 独立启用。
 其余主干层级保持两次抗混叠下采样、条件残差块、两次抗混叠上采样，最终为线性速度头。
 旧终点生成器权重不能直接当作 FlowSB 速度模型继续训练。
 
-输入仍为 `[-1,1]` 灰度图。无界速度和含噪状态可能产生越界预测，训练和训练验证不裁剪，测试仅在计算 PSNR/SSIM 前裁剪最终预测；
-日志保留 `velocity_rms` 字段名，其值实际为位移输出 RMS；继续记录预测范围、越界比例和 G 梯度范数。
+输入仍为 `[-1,1]` 灰度图。训练损失和桥中间状态使用原始值；验证和测试在计算 PSNR/SSIM 前裁剪最终预测。
+越界幅度定义为 `e=max(abs(x)-1,0)`，使用原始 `[-1,1]` 强度单位：`out_of_range_mean` 为所有像素的平均幅度（范围内像素计零），`out_of_range_max` 为最大幅度。
+训练日志按当前随机节点预测终点统计；验证/测试按最终采样结果统计，均值逐图平均，最大值取该方向整个评估集的最大值。两者均在裁剪前计算。
+日志保留 `velocity_rms` 字段名，其值实际为位移输出 RMS；继续记录预测范围和 G 梯度范数。
 新增方向 `mean`、`noise`、`correction_rms`，以及双向平均 `SI/mean`、`SI/noise`、`SI/displacement_variance` 和辅助时间均值 `SI/time`。
 位移方差诊断为两方向的 `0.5*mean((A1-A2)^2)` 再平均；日志 `G` 包含所有加权生成损失。
-best 按两个方向的 `PSNR + 20*SSIM` 平均分选择，分数随检查点持久化。
+best 按两个方向裁剪后 `PSNR + 20*SSIM` 的平均分选择，分数及指标口径随检查点持久化。
+`monitor.ipynb` 显示平均越界幅度曲线及验证平均/最大幅度；旧日志缺少幅度时留空或显示 `nan`，不将旧比例解释为幅度。原始/裁剪验证曲线分别标注为 raw/clipped。
 
 ## 来源与范围
 

@@ -30,7 +30,7 @@ def restore_rng(state):
 def save_checkpoint(model, path, epoch, batch, step, best_score):
     payload = dict(format_version=2, model=model.state_dict(), optimizers=[o.state_dict() for o in model.optimizers],
                    options=vars(model.opt), epoch=epoch, batch=batch, step=step,
-                   best_score=best_score, rng=rng_state())
+                   best_score=best_score, metric_prediction_range=[-1, 1], rng=rng_state())
     path = Path(path)
     temporary = path.with_suffix('.tmp')
     torch.save(payload, temporary)

@@ -30,7 +30,9 @@ def train(opt):
         for optimizer, state in zip(model.optimizers, checkpoint['optimizers']):
             optimizer.load_state_dict(state)
         epoch_start, batch_start, step = checkpoint['epoch'], checkpoint['batch'], checkpoint['step']
-        best_score = checkpoint['best_score']
+        # Raw and clipped validation scores are not comparable across resume.
+        if checkpoint.get('metric_prediction_range') == [-1, 1]:
+            best_score = checkpoint['best_score']
         restore_rng(checkpoint['rng'])
         del checkpoint
     val_loader = create_loader(opt, 'val')
@@ -42,7 +44,8 @@ def train(opt):
         nonlocal best_score, last_validation
         metrics = evaluate(model, val_loader, opt.val_limit,
                            output=directory / 'validation' / ('step_%06d' % step), seed=opt.seed)
-        append_json(directory / 'validation.jsonl', dict(step=step, epoch=epoch, metrics=metrics))
+        append_json(directory / 'validation.jsonl', dict(step=step, epoch=epoch,
+                    metric_prediction_range=[-1, 1], metrics=metrics))
         print('VALIDATION step=%d %s' % (step, json.dumps(metrics)), flush=True)
         score = sum(m['PSNR'] + 20 * m['SSIM'] for m in metrics.values()) / 2
         if score > best_score:

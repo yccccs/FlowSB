@@ -5,6 +5,7 @@ from torch.nn import functional as F
 from .bridge import endpoint, corrected_endpoint, gamma, time_grid, transition
 from .networks import VelocityGenerator, ConditionalDiscriminator, PatchProjector, initialize
 from .losses_sesim import MINDLoss, NormalizedSobelLoss
+from util.image_range import out_of_range_metrics
 
 
 def set_grad(networks, enabled):
@@ -177,9 +178,10 @@ class FlowSBModel(nn.Module):
                          direction + '/correction_rms':
                              (gamma(t, self.opt.tau)[:, None, None, None] * prediction)
                              .square().mean().sqrt().item(),
-                         direction + '/out_of_range': (fake.abs() > 1).float().mean().item(),
                          direction + '/fake_min': fake.min().item(),
                          direction + '/fake_max': fake.max().item()})
+            logs.update({direction + '/' + name: value
+                         for name, value in out_of_range_metrics(fake).items()})
         return total, logs
 
     def interpolant_loss(self, batch, time):
