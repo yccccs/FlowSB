@@ -1,13 +1,12 @@
 """Canonical time is A=0, B=1; displacement always points from A to B."""
+import math
 import torch
 
 
 def time_grid(steps, device):
-    if steps == 1:
-        return torch.tensor([0., 1.], device=device)
-    increments = torch.tensor([0.] + [1 / i for i in range(1, steps)], device=device)
-    cumulative = increments.cumsum(0)
-    return torch.cat([cumulative.new_zeros(1), 0.5 + 0.5 * cumulative / cumulative[-1]])
+    """Cosine-spaced nodes, symmetric about 0.5 and denser at both endpoints."""
+    uniform = torch.linspace(0., 1., steps + 1, device=device)
+    return 0.5 * (1 - torch.cos(math.pi * uniform))
 
 
 def endpoint(state, time, velocity, forward):

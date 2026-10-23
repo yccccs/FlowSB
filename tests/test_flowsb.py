@@ -74,8 +74,24 @@ class BridgeTests(unittest.TestCase):
         self.assertLess(((samples[0]-target)*(samples[1]-target)).item(), 0)
 
     def test_grid_and_single_step(self):
-        self.assertTrue(torch.allclose(time_grid(5, 'cpu'), torch.tensor([0., .5, .74, .86, .94, 1.])))
+        expected = torch.tensor([0., .0954915028, .3454915028, .6545084972, .9045084972, 1.])
+        self.assertTrue(torch.allclose(time_grid(5, 'cpu'), expected, atol=1e-7))
         self.assertTrue(torch.equal(time_grid(1, 'cpu'), torch.tensor([0., 1.])))
+
+    def test_grid_symmetry_and_endpoint_density(self):
+        for steps in (1, 2, 3, 4, 5, 8, 16, 32):
+            with self.subTest(steps=steps):
+                grid = time_grid(steps, 'cpu')
+                widths = grid[1:] - grid[:-1]
+                self.assertEqual(grid.shape, (steps + 1,))
+                self.assertEqual(grid.device.type, 'cpu')
+                self.assertFalse(grid.requires_grad)
+                self.assertTrue(torch.equal(grid[[0, -1]], torch.tensor([0., 1.])))
+                self.assertTrue((widths > 0).all())
+                self.assertTrue(torch.allclose(grid, 1 - grid.flip(0), atol=1e-7))
+                self.assertTrue(torch.allclose(widths, widths.flip(0), atol=1e-7))
+                left = widths[:(steps + 1) // 2]
+                self.assertTrue((left[1:] > left[:-1]).all())
 
     def test_endpoint_identity(self):
         x, v = torch.randn(3, 1, 8, 8), torch.randn(3, 1, 8, 8)
@@ -97,10 +113,12 @@ class BridgeTests(unittest.TestCase):
 
     def test_final_variance_zero(self):
         x, v = torch.randn(2, 1, 8, 8), torch.randn(2, 1, 8, 8)
-        for start, end, forward in ((.94, 1., True), (.5, 0., False)):
-            t, s = torch.full((2,), start), torch.full((2,), end)
-            actual = transition(x, t, s, endpoint(x, t, v, forward), .3, torch.randn_like(x)*1e6)
-            self.assertTrue(torch.allclose(actual, endpoint(x, t, v, forward), atol=1e-6))
+        for steps in (1, 5, 8):
+            grid = time_grid(steps, 'cpu')
+            for nodes, forward in ((grid, True), (grid.flip(0), False)):
+                t, s = nodes[-2].expand(2), nodes[-1].expand(2)
+                actual = transition(x, t, s, endpoint(x, t, v, forward), .3, torch.randn_like(x)*1e6)
+                self.assertTrue(torch.allclose(actual, endpoint(x, t, v, forward), atol=1e-6))
 
 
 class ModelTests(unittest.TestCase):
