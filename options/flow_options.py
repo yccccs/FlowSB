@@ -27,6 +27,8 @@ def parse_options(training=True, args=None):
         parser.add_argument('--lr', type=float, default=0.0002)
         parser.add_argument('--lambda_GAN', type=float, default=1.)
         parser.add_argument('--lambda_SB', type=float, default=0.1)
+        parser.add_argument('--no_sb_entropy', action='store_true',
+                            help='Use transport-only SB; keep entropy logging, E training and tau unchanged')
         parser.add_argument('--lambda_MIND', type=float, default=0.1)
         parser.add_argument('--lambda_FM', type=float, default=1.)
         parser.add_argument('--lambda_cyc', type=float, default=1.)

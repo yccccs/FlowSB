@@ -19,6 +19,15 @@ def options():
                                '--blocks', '1', '--crop_size', '64', '--load_size', '64'])
 
 
+class OptionTests(unittest.TestCase):
+    def test_sb_entropy_flag_preserves_other_options(self):
+        default = vars(parse_options(args=[]))
+        transport_only = vars(parse_options(args=['--no_sb_entropy']))
+        self.assertFalse(default.pop('no_sb_entropy'))
+        self.assertTrue(transport_only.pop('no_sb_entropy'))
+        self.assertEqual(default, transport_only)
+
+
 class BridgeTests(unittest.TestCase):
     def test_corrected_endpoints_and_boundary(self):
         x, displacement, eta = torch.randn(3, 3, 1, 8, 8)
@@ -358,6 +367,86 @@ class ModelTests(unittest.TestCase):
             weighted = sum(getattr(self.opt, 'lambda_' + name) * logs[direction + '/' + name]
                            for name in ('GAN', 'SB', 'MIND', 'FM', 'cyc'))
             self.assertAlmostEqual(total.item(), weighted, places=6)
+
+    def test_sb_entropy_ablation_preserves_proxy_and_legacy_default(self):
+        for forward, direction in ((True, 'AtoB'), (False, 'BtoA')):
+            batch = self.batch(forward)
+            before = rng_state()
+            enabled, enabled_logs = self.model.generator_loss(direction, batch)
+            self.opt.no_sb_entropy = True
+            restore_rng(before)
+            disabled, disabled_logs = self.model.generator_loss(direction, batch)
+            self.assertEqual(disabled_logs[direction + '/SB'], disabled_logs[direction + '/transport'])
+            self.assertNotEqual(disabled_logs[direction + '/entropy_proxy'], 0.)
+            for key, value in enabled_logs.items():
+                if key != direction + '/SB':
+                    self.assertEqual(value, disabled_logs[key], key)
+            remaining = 1 - batch['time'][0].item() if forward else batch['time'][0].item()
+            removed = 2 * self.opt.tau * remaining * enabled_logs[direction + '/entropy_proxy']
+            self.assertAlmostEqual(disabled.item() - enabled.item(), self.opt.lambda_SB * removed, places=6)
+            del self.opt.no_sb_entropy
+            restore_rng(before)
+            legacy, legacy_logs = self.model.generator_loss(direction, batch)
+            self.assertTrue(torch.equal(enabled, legacy))
+            self.assertEqual(enabled_logs, legacy_logs)
+            self.opt.no_sb_entropy = False
+
+    def test_transport_only_sb_gradient(self):
+        self.opt.no_sb_entropy = True
+        self.opt.lambda_GAN = self.opt.lambda_MIND = self.opt.lambda_FM = self.opt.lambda_cyc = 0.
+        set_grad([self.model.D, self.model.E], False)
+        parameters = tuple(self.model.G.parameters())
+        for forward, direction in ((True, 'AtoB'), (False, 'BtoA')):
+            batch = self.batch(forward)
+            batch['time'] = torch.tensor([.37])
+            fields = self.model.G.forward_fields(batch['state'], batch['time'], batch['z'])
+            fake = corrected_endpoint(batch['state'], batch['time'], *fields, self.opt.tau, forward)
+            transport = self.opt.lambda_SB * (batch['state'] - fake).square().mean()
+            expected = torch.autograd.grad(transport, parameters, allow_unused=True)
+            loss, _ = self.model.generator_loss(direction, batch)
+            actual = torch.autograd.grad(loss, parameters, allow_unused=True)
+            self.assertTrue(any(g is not None and g.abs().sum() > 0 for g in actual))
+            for parameter, want, got in zip(parameters, expected, actual):
+                want = torch.zeros_like(parameter) if want is None else want
+                got = torch.zeros_like(parameter) if got is None else got
+                self.assertTrue(torch.allclose(want, got, atol=1e-7, rtol=1e-5))
+
+    def test_transport_only_step_preserves_critics_and_randomness(self):
+        ablated_opt = options()
+        ablated_opt.no_sb_entropy = True
+        ablated = FlowSBModel(ablated_opt)
+        ablated.load_state_dict(self.model.state_dict())
+        old_estimator = {key: value.clone() for key, value in self.model.E.state_dict().items()}
+        before = rng_state()
+        enabled_logs = self.model.optimize(self.first, self.second)
+        enabled_rng = torch.get_rng_state().clone()
+        restore_rng(before)
+        disabled_logs = ablated.optimize(self.first, self.second)
+        self.assertTrue(torch.equal(enabled_rng, torch.get_rng_state()))
+        self.assertTrue(all(np.isfinite(v) for v in disabled_logs.values()))
+        self.assertGreater(disabled_logs['grad_norm'], 0.)
+        for key, value in enabled_logs.items():
+            if key not in ('G', 'grad_norm', 'AtoB/SB', 'BtoA/SB'):
+                self.assertEqual(value, disabled_logs[key], key)
+        for direction in ('AtoB', 'BtoA'):
+            self.assertEqual(disabled_logs[direction + '/SB'], disabled_logs[direction + '/transport'])
+        for name in ('D', 'E'):
+            for key, value in getattr(self.model, name).state_dict().items():
+                self.assertTrue(torch.equal(value, getattr(ablated, name).state_dict()[key]), name + '/' + key)
+        self.assertTrue(any(not torch.equal(value, old_estimator[key])
+                            for key, value in ablated.E.state_dict().items()))
+        self.assertEqual(self.opt.tau, ablated_opt.tau)
+        self.assertEqual(self.opt.lambda_SB, ablated_opt.lambda_SB)
+
+    def test_sb_entropy_flag_saved_in_checkpoint(self):
+        self.opt.no_sb_entropy = True
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'state.pt'
+            save_checkpoint(self.model, path, 1, 0, 0, 0.)
+            saved = load_checkpoint(path)['options']
+        self.assertTrue(saved['no_sb_entropy'])
+        self.assertEqual(saved['lambda_SB'], self.opt.lambda_SB)
+        self.assertEqual(saved['tau'], self.opt.tau)
 
     def test_deterministic_sampling_reuses_z(self):
         x = self.first['A']

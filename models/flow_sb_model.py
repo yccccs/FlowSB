@@ -153,7 +153,11 @@ class FlowSBModel(nn.Module):
             remaining = 1 - t[0] if forward else t[0]
             losses['transport'] = (batch['state'] - fake).square().mean()
             losses['entropy_proxy'] = positive - negative
-            losses['SB'] = losses['transport'] - 2 * self.opt.tau * remaining * losses['entropy_proxy']
+            losses['SB'] = losses['transport']
+            # Ablate only the objective term; keep the proxy and its estimator for logging.
+            # Older V2 checkpoint options omit this flag and retain the original objective.
+            if not getattr(self.opt, 'no_sb_entropy', False):
+                losses['SB'] = losses['SB'] - 2 * self.opt.tau * remaining * losses['entropy_proxy']
         if self.opt.lambda_MIND:
             losses['MIND'] = self.mind(fake, source)
         if self.opt.lambda_FM:
