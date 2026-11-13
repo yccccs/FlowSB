@@ -44,6 +44,10 @@ def parse_options(training=True, args=None):
         parser.add_argument('--val_limit', type=int, default=0, help='0 evaluates the full validation split')
         parser.add_argument('--max_steps', type=int, default=0, help='0 runs the configured epochs')
         parser.add_argument('--resume', default=None, help='Full FlowSB checkpoint')
+        parser.add_argument('--resume_constant_epochs', type=int, default=None,
+                            help='After a completed --resume run, hold its original LR for this many new epochs')
+        parser.add_argument('--resume_decay_epochs', type=int, default=None,
+                            help='Then decay to zero over this many new epochs; use with --resume_constant_epochs')
     else:
         parser.add_argument('--checkpoint', required=True)
         parser.add_argument('--results_dir', default='./results')

@@ -2,7 +2,6 @@
 import json
 import math
 import time
-from argparse import Namespace
 from pathlib import Path
 import torch
 from data.ixi_dataset import create_loader
@@ -10,15 +9,12 @@ from models.flow_sb_model import FlowSBModel
 from options.flow_options import parse_options
 from util.evaluation import evaluate
 from util.runtime import seed_everything, restore_rng, save_checkpoint, load_checkpoint, append_json
+from util.training_schedule import final_epoch, learning_rate, resume_options
 
 
 def train(opt):
     checkpoint = load_checkpoint(opt.resume) if opt.resume else None
-    if checkpoint is not None:
-        # Architecture, losses, data and RNG seed follow the saved experiment.
-        overrides = {key: getattr(opt, key) for key in
-                     ('resume', 'device', 'max_steps', 'print_freq', 'save_freq', 'val_freq', 'val_limit')}
-        opt = Namespace(**dict(checkpoint['options'], **overrides))
+    opt = resume_options(opt, checkpoint)
     seed_everything(opt.seed)
     directory = Path(opt.checkpoints_dir) / opt.name
     directory.mkdir(parents=True, exist_ok=True)
@@ -53,13 +49,13 @@ def train(opt):
             save_checkpoint(model, directory / 'best.pt', epoch, batch, step, best_score)
         last_validation = step
 
-    for epoch in range(epoch_start, opt.epochs + opt.decay_epochs + 1):
+    for epoch in range(epoch_start, final_epoch(opt) + 1):
         first = create_loader(opt, 'train', epoch, stream=0)
         second = create_loader(opt, 'train', epoch, stream=1)
-        lr_scale = 1 - max(0, epoch - opt.epochs) / (opt.decay_epochs + 1)
+        lr = learning_rate(opt, epoch)
         for optimizer in model.optimizers:
             for group in optimizer.param_groups:
-                group['lr'] = opt.lr * lr_scale
+                group['lr'] = lr
         for batch_index, (data, independent) in enumerate(zip(first, second)):
             if epoch == epoch_start and batch_index < batch_start:
                 continue
@@ -71,7 +67,7 @@ def train(opt):
             step += 1
             next_batch = batch_index + 1
             record = dict(step=step, epoch=epoch, batch=next_batch,
-                          seconds=time.perf_counter() - started, lr=opt.lr * lr_scale, **losses)
+                          seconds=time.perf_counter() - started, lr=lr, **losses)
             if model.device.type == 'cuda':
                 record['peak_memory_mib'] = torch.cuda.max_memory_allocated(model.device) / 2**20
             append_json(directory / 'train.jsonl', record)
