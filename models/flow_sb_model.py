@@ -1,4 +1,5 @@
 """Shared stochastic displacement and noise regression with bidirectional bridges."""
+from contextlib import contextmanager
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -18,6 +19,26 @@ def entropy_statistics(estimator, joint, independent, time):
     # Preserve UNSB's unnormalized logsumexp proxy and quadratic E regularizer.
     negative = torch.logsumexp(estimator(joint, time, independent).flatten(), dim=0)
     return positive, negative
+
+
+@contextmanager
+def capture_gradients(parameters):
+    """Observe a direction's backward passes without changing accumulated .grad."""
+    gradients = {}
+
+    def accumulate(index, gradient):
+        if index in gradients:
+            gradients[index].add_(gradient.detach())
+        else:
+            gradients[index] = gradient.detach().clone()
+
+    handles = [p.register_hook(lambda gradient, index=i: accumulate(index, gradient))
+               for i, p in enumerate(parameters) if p.requires_grad]
+    try:
+        yield gradients
+    finally:
+        for handle in handles:
+            handle.remove()
 
 
 class FlowSBModel(nn.Module):
@@ -221,20 +242,23 @@ class FlowSBModel(nn.Module):
         statistics = []
         # Accumulate both directions, releasing each graph before constructing the next.
         for direction, batch in batches.items():
-            loss, metrics = self.generator_loss(direction, batch)
-            loss.backward()
-            total += loss.item()
-            logs.update(metrics)
-            loss, metrics = self.interpolant_loss(batch, time)
-            loss.backward()
-            total += loss.item()
+            # Includes weighted generation and SI losses, over G parameters only.
+            with capture_gradients(self.G.parameters()) as gradients:
+                loss, metrics = self.generator_loss(direction, batch)
+                loss.backward()
+                total += loss.item()
+                logs.update(metrics)
+                loss, metrics = self.interpolant_loss(batch, time)
+                loss.backward()
+                total += loss.item()
+            logs[direction + '/grad_norm'] = torch.stack(
+                [g.square().sum() for g in gradients.values()]).sum().sqrt().item()
+            del gradients
             logs.update({direction + '/' + key: metrics[key] for key in ('mean', 'noise')})
             statistics.append(metrics)
         logs.update({'SI/' + key: sum(row[key] for row in statistics) / 2
                      for key in ('mean', 'noise', 'displacement_variance')})
         logs['SI/time'] = time.mean().item()
-        grad_norm = torch.stack([p.grad.square().sum() for p in self.G.parameters()
-                                 if p.grad is not None]).sum().sqrt()
-        logs.update(G=total, grad_norm=grad_norm.item())
+        logs['G'] = total
         self.optimizer_G.step()
         return logs

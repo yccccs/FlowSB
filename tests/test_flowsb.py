@@ -1,4 +1,5 @@
 """Mathematical, gradient and checkpoint regression tests for the shared flow."""
+from contextlib import contextmanager
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 from models.bridge import endpoint, corrected_endpoint, gamma, time_grid, transition
-from models.flow_sb_model import FlowSBModel, set_grad
+from models.flow_sb_model import FlowSBModel, capture_gradients, set_grad
 from models.losses_sesim import MINDLoss
 from options.flow_options import parse_options
 from data.ixi_dataset import create_loader
@@ -26,6 +27,23 @@ class OptionTests(unittest.TestCase):
         self.assertFalse(default.pop('no_sb_entropy'))
         self.assertTrue(transport_only.pop('no_sb_entropy'))
         self.assertEqual(default, transport_only)
+
+
+class GradientCaptureTests(unittest.TestCase):
+    def test_observation_preserves_accumulation_and_removes_hooks_on_error(self):
+        parameter = torch.nn.Parameter(torch.tensor([1., 2.]))
+        parameter.grad = torch.tensor([10., 20.])
+        with self.assertRaisesRegex(RuntimeError, 'stop'):
+            with capture_gradients([parameter]) as gradients:
+                (parameter * torch.tensor([3., 4.])).sum().backward()
+                (parameter * torch.tensor([-1., 2.])).sum().backward()
+                raise RuntimeError('stop')
+        self.assertTrue(torch.equal(gradients[0], torch.tensor([2., 6.])))
+        self.assertTrue(torch.equal(parameter.grad, torch.tensor([12., 26.])))
+        self.assertFalse(gradients[0].requires_grad)
+        self.assertFalse(parameter._backward_hooks)
+        parameter.sum().backward()
+        self.assertTrue(torch.equal(gradients[0], torch.tensor([2., 6.])))
 
 
 class BridgeTests(unittest.TestCase):
@@ -275,7 +293,9 @@ class ModelTests(unittest.TestCase):
         before = self.model.G.up[-1].weight.detach().clone()
         logs = self.model.optimize(self.first, self.second)
         self.assertTrue(all(np.isfinite(v) for v in logs.values()))
-        self.assertGreater(logs['grad_norm'], 0)
+        self.assertNotIn('grad_norm', logs)
+        for direction in ('AtoB', 'BtoA'):
+            self.assertGreater(logs[direction + '/grad_norm'], 0)
         expected = sum(getattr(self.opt, 'lambda_' + name) * logs[direction + '/' + name]
                        for direction in ('AtoB', 'BtoA')
                        for name in ('GAN', 'SB', 'MIND', 'FM', 'cyc'))
@@ -298,6 +318,65 @@ class ModelTests(unittest.TestCase):
                 loss.backward()
                 norm = sum(p.grad.abs().sum().item() for p in self.model.G.parameters() if p.grad is not None)
                 self.assertGreater(norm, 0, direction + '/' + active)
+
+    def test_directional_gradients_include_si_without_cross_direction_accumulation(self):
+        parameter = next(self.model.G.parameters())
+
+        def generation(direction, batch):
+            weights = (3., 0.) if batch['forward'] else (-3., 0.)
+            return (parameter.flatten()[:2] * parameter.new_tensor(weights)).sum(), {}
+
+        def interpolant(batch, time):
+            weights = (0., 4.) if batch['forward'] else (0., -8.)
+            loss = (parameter.flatten()[:2] * parameter.new_tensor(weights)).sum()
+            return loss, dict(mean=0., noise=0., displacement_variance=0.)
+
+        with patch.object(self.model, 'prepare_direction',
+                          side_effect=lambda a, a2, b, forward: dict(forward=forward)), \
+                patch.object(self.model, 'update_critics', return_value={}), \
+                patch.object(self.model, 'generator_loss', side_effect=generation), \
+                patch.object(self.model, 'interpolant_loss', side_effect=interpolant), \
+                patch.object(self.model.optimizer_G, 'step', wraps=self.model.optimizer_G.step) as step:
+            logs = self.model.optimize(self.first, self.second)
+        self.assertEqual(logs['AtoB/grad_norm'], 5.)
+        self.assertAlmostEqual(logs['BtoA/grad_norm'], 73**.5, places=5)
+        self.assertEqual(parameter.grad.norm().item(), 4.)
+        self.assertNotIn('grad_norm', logs)
+        step.assert_called_once()
+
+    def test_directional_logging_preserves_updates_and_rng_with_nce(self):
+        opt = options()
+        opt.lambda_NCE = .5
+        monitored, reference = FlowSBModel(opt), FlowSBModel(opt)
+        reference.load_state_dict(monitored.state_dict())
+
+        @contextmanager
+        def no_capture(parameters):
+            yield {0: torch.zeros(1)}
+
+        before = rng_state()
+        logged = monitored.optimize(self.first, self.second)
+        after = torch.get_rng_state().clone()
+        restore_rng(before)
+        with patch('models.flow_sb_model.capture_gradients', no_capture):
+            plain = reference.optimize(self.first, self.second)
+        self.assertTrue(torch.equal(after, torch.get_rng_state()))
+        for key, value in logged.items():
+            if not key.endswith('/grad_norm'):
+                self.assertEqual(value, plain[key], key)
+        for key, value in monitored.state_dict().items():
+            self.assertTrue(torch.equal(value, reference.state_dict()[key]), key)
+        for actual, expected in zip(monitored.optimizers, reference.optimizers):
+            actual, expected = actual.state_dict(), expected.state_dict()
+            self.assertEqual(actual['param_groups'], expected['param_groups'])
+            for parameter, state in actual['state'].items():
+                for key, value in state.items():
+                    target = expected['state'][parameter][key]
+                    if torch.is_tensor(value):
+                        self.assertTrue(torch.equal(value, target))
+                    else:
+                        self.assertEqual(value, target)
+        self.assertTrue(all(not p._backward_hooks for p in monitored.G.parameters()))
 
     def test_fm_teacher_detached_and_same_latent(self):
         self.opt.lambda_GAN = self.opt.lambda_SB = self.opt.lambda_MIND = self.opt.lambda_cyc = 0
@@ -424,9 +503,10 @@ class ModelTests(unittest.TestCase):
         disabled_logs = ablated.optimize(self.first, self.second)
         self.assertTrue(torch.equal(enabled_rng, torch.get_rng_state()))
         self.assertTrue(all(np.isfinite(v) for v in disabled_logs.values()))
-        self.assertGreater(disabled_logs['grad_norm'], 0.)
+        for direction in ('AtoB', 'BtoA'):
+            self.assertGreater(disabled_logs[direction + '/grad_norm'], 0.)
         for key, value in enabled_logs.items():
-            if key not in ('G', 'grad_norm', 'AtoB/SB', 'BtoA/SB'):
+            if key not in ('G', 'AtoB/grad_norm', 'BtoA/grad_norm', 'AtoB/SB', 'BtoA/SB'):
                 self.assertEqual(value, disabled_logs[key], key)
         for direction in ('AtoB', 'BtoA'):
             self.assertEqual(disabled_logs[direction + '/SB'], disabled_logs[direction + '/transport'])
