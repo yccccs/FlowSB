@@ -35,6 +35,8 @@ def resume_options(opt, checkpoint):
     overrides = {key: getattr(opt, key) for key in
                  ('resume', 'device', 'max_steps', 'print_freq', 'save_freq', 'val_freq', 'val_limit')}
     saved = Namespace(**dict(checkpoint['options'], **overrides))
+    if getattr(opt, 'val_seed', None) is not None:
+        saved.val_seed = opt.val_seed
     if restart:
         if checkpoint['epoch'] != final_epoch(saved) + 1 or checkpoint['batch'] != 0:
             raise ValueError('A new learning-rate phase requires a completed final epoch checkpoint (batch=0).')

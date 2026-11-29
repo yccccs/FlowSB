@@ -34,6 +34,42 @@ class TinyModel(torch.nn.Module):
 
 
 class ScheduleTests(unittest.TestCase):
+    def test_validation_seed_is_shared_and_preserved_across_resume(self):
+        metrics = {direction: {'PSNR': 1., 'SSIM': .5} for direction in ('AtoB', 'BtoA')}
+        with tempfile.TemporaryDirectory() as tmp:
+            for seed in (2, 7):
+                opt = parse_options(args=['--device', 'cpu', '--seed', str(seed), '--val_seed', '19',
+                                          '--name', 'seed%d' % seed, '--checkpoints_dir', tmp,
+                                          '--epochs', '2', '--decay_epochs', '0', '--max_steps', '1'])
+                directory = Path(tmp) / opt.name
+                with patch('train.FlowSBModel', TinyModel), \
+                        patch('train.create_loader', return_value=[None, None, None]), \
+                        patch('train.evaluate', return_value=metrics) as evaluate, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    train(opt)
+                    checkpoint = load_checkpoint(directory / 'latest.pt')
+                    self.assertEqual(checkpoint['options']['seed'], seed)
+                    self.assertEqual(checkpoint['options']['val_seed'], 19)
+                    resumed = parse_options(args=['--device', 'cpu', '--resume', str(directory / 'latest.pt'),
+                                                  '--max_steps', '2'])
+                    train(resumed)
+                    self.assertEqual([c.kwargs['seed'] for c in evaluate.call_args_list], [19, 19])
+                rows = [json.loads(line) for line in (directory / 'validation.jsonl').read_text().splitlines()]
+                self.assertEqual([(r['step'], r['val_seed']) for r in rows], [(1, 19), (2, 19)])
+
+    def test_validation_seed_legacy_fallback_and_explicit_override(self):
+        opt = self.options()
+        opt.seed = 7
+        saved = vars(opt).copy()
+        saved.pop('val_seed')
+        checkpoint = dict(options=saved)
+        resolved = resume_options(self.options(), checkpoint)
+        self.assertIsNone(getattr(resolved, 'val_seed', None))
+        self.assertEqual(resolved.seed, 7)
+        cli = self.options()
+        cli.val_seed = 19
+        self.assertEqual(resume_options(cli, checkpoint).val_seed, 19)
+
     def options(self):
         return parse_options(args=['--device', 'cpu', '--epochs', '200', '--decay_epochs', '50',
                                    '--no_sb_entropy', '--tau', '.005'])

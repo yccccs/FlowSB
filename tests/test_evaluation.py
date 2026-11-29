@@ -48,6 +48,21 @@ class ScriptedModel(DoubledSampler):
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_shared_validation_seed_replays_noise_and_restores_training_rng(self):
+        class RandomSampler(DoubledSampler):
+            def sample(self, source, forward, deterministic=False, return_states=False):
+                prediction = torch.rand_like(source).mul(2).sub(1)
+                return prediction, [source, prediction]
+
+        batch = dict(A=torch.zeros(1, 1, 16, 16), B=torch.ones(1, 1, 16, 16))
+        results = []
+        for seed in (2, 7):
+            torch.manual_seed(seed)
+            before = torch.get_rng_state().clone()
+            results.append(evaluate(RandomSampler(), [batch], seed=19))
+            self.assertTrue(torch.equal(before, torch.get_rng_state()))
+        self.assertEqual(results[0], results[1])
+
     def test_range_magnitude_and_in_range_zero(self):
         image = torch.tensor([-1.5, -1., 0., 1., 1.25], requires_grad=True)
         values = out_of_range_metrics(image)

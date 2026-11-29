@@ -5,6 +5,8 @@ can plateau for a long time and its directions can diverge late. Short-run score
 help discard weak or unstable trajectories; an early peak cannot identify the
 eventual winner. Only validation data participates in selection. All phases use
 train.py's full model, optimizer, cursor and RNG checkpoint and original LR plan.
+All validation points use a shared val_seed (default 0) across training seeds,
+including stage endpoints and the final full-training phase.
 
 Example (use a new base_name for each schedule):
   python warmup.py --base_name flowsb_screen --seeds 0 1 2 3 4 5 \
@@ -36,6 +38,8 @@ def parse_args(argv):
                                      epilog='Place train.py arguments after a literal --.')
     parser.add_argument('--base_name', required=True, help='New prefix for run and summary directories')
     parser.add_argument('--seeds', type=int, nargs='+', default=list(range(6)))
+    parser.add_argument('--val_seed', type=int, default=0,
+                        help='Shared validation seed for every candidate and stage')
     parser.add_argument('--stage_steps', type=int, nargs='+', default=[30000, 80000],
                         help='Strictly increasing absolute global step targets')
     parser.add_argument('--stage_keep', type=int, nargs='+', default=[3, 2],
@@ -52,6 +56,8 @@ def parse_args(argv):
         parser.error('--base_name must be a single directory name')
     if len(set(args.seeds)) != len(args.seeds) or any(s < 0 or s >= 2**32 for s in args.seeds):
         parser.error('--seeds must be unique integers in the NumPy seed range [0, 2**32)')
+    if not 0 <= args.val_seed < 2**32:
+        parser.error('--val_seed must be in [0, 2**32)')
     if len(args.stage_steps) != len(args.stage_keep):
         parser.error('Supply one --stage_keep count per --stage_steps target')
     prev_step, prev_keep = 0, len(args.seeds)
@@ -68,7 +74,7 @@ def parse_args(argv):
             parser.error('Weights and thresholds must be finite')
 
     # The native parser also accepts abbreviations and --option=value.
-    managed = ('--name', '--seed', '--max_steps', '--resume', '--resume_constant_epochs',
+    managed = ('--name', '--seed', '--val_seed', '--max_steps', '--resume', '--resume_constant_epochs',
                '--resume_decay_epochs')
     for token in args.train_args:
         flag = token.partition('=')[0]
@@ -172,7 +178,8 @@ def save_summary(path, summary):
 def train_candidate(args, directory, seed, target, resume):
     latest = directory / 'latest.pt'
     command = [sys.executable, str(Path(__file__).resolve().with_name('train.py')), *args.train_args,
-               '--name', directory.name, '--seed', str(seed), '--max_steps', str(target)]
+               '--name', directory.name, '--seed', str(seed), '--val_seed', str(args.val_seed),
+               '--max_steps', str(target)]
     if resume:
         command.extend(['--resume', str(latest)])
     print(f"Training {directory.name}, max_steps={target}, resume={resume}", flush=True)
@@ -195,6 +202,8 @@ def run_stage(args, summary, path, candidates, start, target, keep):
         try:
             train_candidate(args, directory, row['seed'], target, resume=start > 0)
             window = read_validation(directory / 'validation.jsonl', target, args.validation_window)
+            if any(row.get('val_seed') != args.val_seed for row in window):
+                raise ValueError('Validation window does not use the shared val_seed=%d' % args.val_seed)
             row['end_step'] = window[-1]['step']
             if target:
                 row.update(compute_warmup_statistics(window, args.std_weight), status='scored')

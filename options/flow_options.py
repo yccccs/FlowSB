@@ -10,6 +10,8 @@ def parse_options(training=True, args=None):
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--num_threads', type=int, default=0)
     if training:
+        parser.add_argument('--val_seed', type=int, default=None,
+                            help='Independent validation RNG seed; default uses the training seed')
         parser.add_argument('--crop_size', type=int, default=256)
         parser.add_argument('--load_size', type=int, default=256)
         parser.add_argument('--no_flip', action='store_true')

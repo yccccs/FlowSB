@@ -13,7 +13,7 @@ from warmup import compute_warmup_statistics, parse_args, read_validation, run
 
 
 def validation(step, a, b):
-    return dict(step=step, metrics={'AtoB': {'PSNR': a, 'SSIM': .5},
+    return dict(step=step, val_seed=0, metrics={'AtoB': {'PSNR': a, 'SSIM': .5},
                                     'BtoA': {'PSNR': b, 'SSIM': .25}})
 
 
@@ -41,7 +41,8 @@ class WarmupTests(unittest.TestCase):
         for extra in (['--base_name', '../old'], ['--seeds', '0', '0'],
                       ['--stage_steps', '3', '3'], ['--stage_keep', '2', '3'],
                       ['--stage_keep', '2'], ['--validation_window', '0'],
-                      ['--std_weight', 'nan'], ['--', '--res=old.pt'], ['--', '--seed=0']):
+                      ['--std_weight', 'nan'], ['--val_seed', '-1'], ['--', '--val_seed=1'],
+                      ['--', '--res=old.pt'], ['--', '--seed=0']):
             with self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()), \
                     self.assertRaises(SystemExit):
                 parse_args(['--base_name', 'trial'] + extra)
@@ -61,6 +62,7 @@ class WarmupTests(unittest.TestCase):
                 self.assertEqual(Path(command[1]).name, 'train.py')
                 options = parse_options(args=command[2:])
                 seed, target = options.seed, options.max_steps
+                self.assertEqual(options.val_seed, 0)
                 launches.append((seed, target))
                 self.assertEqual((options.epochs, options.decay_epochs, options.no_flip), (4, 2, True))
                 directory = root / options.name
@@ -123,6 +125,20 @@ class WarmupTests(unittest.TestCase):
                 run(args)
             launch.assert_not_called()
             self.assertEqual(list(root.iterdir()), [root / 'trial_seed1'])
+
+    def test_mismatched_validation_seed_cannot_be_scored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            args = parse_args(['--base_name', 'trial', '--seeds', '2', '--stage_steps', '3',
+                               '--stage_keep', '1', '--val_seed', '19', '--', '--checkpoints_dir', tmp])
+
+            def train(args, directory, seed, target, resume):
+                (directory / 'validation.jsonl').write_text(json.dumps(validation(3, 1, 1)) + '\n')
+
+            with patch('warmup.train_candidate', side_effect=train), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(run(args), 1)
+            result = json.loads((Path(tmp) / 'trial_warmup/warmup_results.json').read_text())
+            self.assertIn('shared val_seed=19', result['stages'][0]['runs']['trial_seed2']['reason'])
 
     def test_interrupt_preserves_previous_scores_and_active_candidate(self):
         with tempfile.TemporaryDirectory() as tmp:
