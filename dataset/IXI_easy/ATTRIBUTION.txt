@@ -1,0 +1,6 @@
+IXI_easy is a subset of the IXI Dataset (Information eXtraction from Images, EPSRC GR/S21533/02).
+Source: https://brain-development.org/ixi-dataset/
+Dataset license: Creative Commons Attribution-ShareAlike 3.0 Unported
+https://creativecommons.org/licenses/by-sa/3.0/
+
+FlowSB selected contiguous ventricular-region slices from its existing IXI_png export and renumbered the selected PNGs within their original splits. The PNG bytes are unchanged. manifest.csv maps each output pair to the original PNG names and records the estimated position in its subject stack.
