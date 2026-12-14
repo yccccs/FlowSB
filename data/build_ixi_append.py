@@ -18,8 +18,13 @@ from scipy.ndimage import zoom
 
 
 AXES = "xyz"
+PHASES = ("train", "val", "test")
 SIZE = 256
 TRAIN_TARGETS = (28000, 38000, 34000)
+MANIFEST_FIELDS = (
+    "split", "file", "subject", "axis", "source_slice_index", "crop_z_start",
+    "crop_z_stop_exclusive", "shared_area_fraction", "missing_t2_fraction", "sha256_t1", "sha256_t2",
+)
 MIN_AREA = 0.65
 MAX_MISSING = 0.02
 Z_END_TRIM = 0.15
@@ -127,9 +132,19 @@ def scan_subject(subject):
     return Scan(subject, (low, high), tuple(candidates))
 
 
-def choose_slices(scans):
+def split_targets(subject_count, train_subject_count):
+    quotients = [divmod(target * subject_count, train_subject_count) for target in TRAIN_TARGETS]
+    targets = [count for count, _ in quotients]
+    total = round(sum(TRAIN_TARGETS) * subject_count / train_subject_count)
+    by_remainder = sorted(range(3), key=lambda axis: -quotients[axis][1])
+    for axis in by_remainder[:total - sum(targets)]:
+        targets[axis] += 1
+    return targets
+
+
+def choose_slices(scans, targets):
     output = {scan.subject.name: [] for scan in scans}
-    for axis, target in enumerate(TRAIN_TARGETS):
+    for axis, target in enumerate(targets):
         candidates = [scan.candidates[axis] for scan in scans]
         sizes = [len(group) for group in candidates]
         available = sum(sizes)
@@ -158,8 +173,8 @@ def choose_slices(scans):
         for sample in samples:
             sample.filename = f"{number:06d}.png"
             number += 1
-    if number != sum(TRAIN_TARGETS):
-        raise ValueError(f"Selected {number} unexpected training pairs")
+    if number != sum(targets):
+        raise ValueError(f"Selected {number} unexpected pairs")
     return output
 
 
@@ -204,52 +219,25 @@ def write_png(path, pixels):
     return hashlib.sha256(data).hexdigest()
 
 
-def export_subject(stage, scan, samples):
+def export_subject(stage, phase, scan, samples):
     a, b, spacing = load_pair(scan.subject)
     low, high = scan.z_range
     volumes = (a[:, :, low:high], b[:, :, low:high])
     rows = []
     for sample in samples:
         hashes = []
-        for directory, volume in zip(("trainA", "trainB"), volumes):
+        for domain, volume in zip("AB", volumes):
             image = render_slice(volume, spacing, sample.axis, sample.index)
-            hashes.append(write_png(stage / directory / sample.filename, image))
+            hashes.append(write_png(stage / f"{phase}{domain}" / sample.filename, image))
         source_index = sample.index + low if sample.axis == 2 else sample.index
         rows.append((
-            "train", sample.filename, scan.subject.name, AXES[sample.axis], source_index, low, high,
+            phase, sample.filename, scan.subject.name, AXES[sample.axis], source_index, low, high,
             f"{sample.shared_area:.8f}", f"{sample.missing_t2:.8f}", *hashes,
         ))
     return rows
 
 
-def checked_evaluation_rows(stage, evaluation, phase, subjects):
-    directories = [evaluation / f"{phase}{domain}" for domain in "AB"]
-    names = [sorted(path.name for path in directory.glob("*.png")) for directory in directories]
-    if names[0] != names[1] or not names[0]:
-        raise ValueError(f"Invalid legacy evaluation filenames for {phase}")
-    current = None
-    for filename in names[0]:
-        subject_index, offset = divmod(int(Path(filename).stem), 25)
-        subject = subjects[subject_index]
-        index = 128 + offset
-        if current != subject.name:
-            a, b, spacing = load_pair(subject)
-            current = subject.name
-
-        hashes = []
-        for directory, volume in zip(directories, (a, b)):
-            old_png = directory / filename
-            data = old_png.read_bytes()
-            actual = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
-            expected = render_slice(volume, spacing, 2, index)
-            if not np.array_equal(actual, expected):
-                raise ValueError(f"Cannot trace legacy image {old_png} to {subject.name} z={index}")
-            shutil.copyfile(old_png, stage / directory.name / filename)
-            hashes.append(hashlib.sha256(data).hexdigest())
-        yield (phase, filename, subject.name, "z", index, "", "", "", "", *hashes)
-
-
-def verify_dataset(stage, rows, phase_counts):
+def verify_dataset(stage, rows, phase_counts, retained_training=None):
     expected_names = {phase: set() for phase in phase_counts}
     people = {phase: set() for phase in phase_counts}
     hashes_by_phase = {key: {} for key in "AB"}
@@ -259,6 +247,11 @@ def verify_dataset(stage, rows, phase_counts):
         expected_names[phase].add(filename)
         people[phase].add(subject)
         for domain, expected in zip("AB", (hash_a, hash_b)):
+            previous = hashes_by_phase[domain].setdefault(expected, phase)
+            if previous != phase:
+                raise ValueError(f"Duplicate PNG across {previous} and {phase}: {filename}")
+            if phase == "train" and retained_training is not None:
+                continue
             path = stage / f"{phase}{domain}" / filename
             data = path.read_bytes()
             if hashlib.sha256(data).hexdigest() != expected:
@@ -270,15 +263,13 @@ def verify_dataset(stage, rows, phase_counts):
                 raise ValueError(f"Invalid PNG image data for {path}")
             if array.min() == array.max():
                 raise ValueError(f"Uniform PNG image for {path}")
-            previous = hashes_by_phase[domain].setdefault(expected, phase)
-            if previous != phase:
-                raise ValueError(f"Duplicate PNG across {previous} and {phase}: {path}")
 
     for phase, count in phase_counts.items():
         if len(expected_names[phase]) != count:
             raise ValueError(f"Invalid image count for {phase}")
+        root = retained_training if phase == "train" and retained_training is not None else stage
         for domain in "AB":
-            actual_names = {path.name for path in (stage / f"{phase}{domain}").iterdir()}
+            actual_names = {path.name for path in (root / f"{phase}{domain}").iterdir()}
             if actual_names != expected_names[phase]:
                 raise ValueError(f"Unexpected files in {phase}{domain}")
     if people["train"] & (people["val"] | people["test"]) or people["val"] & people["test"]:
@@ -286,80 +277,133 @@ def verify_dataset(stage, rows, phase_counts):
     return {phase: len(group) for phase, group in people.items()}
 
 
-def build(registered, evaluation, output, workers):
-    output = output.resolve()
-    if output.exists():
+def retained_rows(output, training_subjects):
+    with (output / "manifest.csv").open(encoding="utf-8", newline="") as file:
+        reader = csv.DictReader(file)
+        if tuple(reader.fieldnames or ()) != MANIFEST_FIELDS:
+            raise ValueError("The existing training manifest has an unexpected format")
+        rows = [tuple(row[field] for field in MANIFEST_FIELDS) for row in reader if row["split"] == "train"]
+    if {row[2] for row in rows} != training_subjects:
+        raise ValueError("The existing training subjects differ from the registered training split")
+    if Counter(row[3] for row in rows) != dict(zip(AXES, TRAIN_TARGETS)):
+        raise ValueError("The existing training manifest has unexpected axis counts")
+    return rows
+
+
+def publish_evaluation(stage, output):
+    backup = stage / "previous"
+    backup.mkdir()
+    names = [f"{phase}{domain}" for phase in ("val", "test") for domain in "AB"]
+    names.extend(("manifest.csv", "build_summary.json"))
+    saved, installed = [], []
+    try:
+        for name in names:
+            (output / name).rename(backup / name)
+            saved.append(name)
+            (stage / name).rename(output / name)
+            installed.append(name)
+    except BaseException:
+        for name in reversed(installed):
+            (output / name).rename(stage / name)
+        for name in reversed(saved):
+            (backup / name).rename(output / name)
+        raise
+    if stage.resolve().parent != output.parent:
+        raise ValueError(f"Unexpected staging directory {stage}")
+    shutil.rmtree(stage)
+
+
+def build(registered, output, workers, expand_evaluation=False):
+    if output.exists() and not expand_evaluation:
         raise FileExistsError(output)
-    subjects = {name: paired_subjects(registered, name) for name in ("train", "val", "test")}
+    subjects = {name: paired_subjects(registered, name) for name in PHASES}
     patient_sets = {split: {subject.name for subject in group} for split, group in subjects.items()}
     if patient_sets["train"] & (patient_sets["val"] | patient_sets["test"]) or patient_sets["val"] & patient_sets["test"]:
         raise ValueError("The registered source repeats a subject across splits")
+    if any(not group for group in subjects.values()):
+        raise ValueError("A registered split is empty")
+
+    counts = {phase: sum(split_targets(len(group), len(subjects["train"]))) for phase, group in subjects.items()}
+    phases = PHASES[1:] if expand_evaluation else PHASES
+    rows, eligible = [], {}
+    if expand_evaluation:
+        rows = retained_rows(output, patient_sets["train"])
+        existing_summary = json.loads((output / "build_summary.json").read_text(encoding="utf-8"))
+        eligible["train"] = existing_summary["eligible_pairs_by_axis"]
+        print(f"Verified that the {len(patient_sets['train'])} retained training subjects are disjoint from val and test", flush=True)
+
+    stage = Path(tempfile.mkdtemp(prefix=f".{output.name}.building-", dir=output.parent))
+    print(f"Staging dataset at {stage}", flush=True)
 
     cv2.setNumThreads(1)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        scans = []
-        for scan in pool.map(scan_subject, subjects["train"]):
-            scans.append(scan)
-            if len(scans) % 50 == 0:
-                print(f"Screened {len(scans)}/{len(subjects['train'])} subjects", flush=True)
-        choices = choose_slices(scans)
-        stage = Path(tempfile.mkdtemp(prefix=f".{output.name}.building-", dir=output.parent))
-        print(f"Staging dataset at {stage}", flush=True)
-        for split in subjects:
+        for phase in phases:
+            scans = []
+            for scan in pool.map(scan_subject, subjects[phase]):
+                scans.append(scan)
+                if len(scans) % 50 == 0 or len(scans) == len(subjects[phase]):
+                    print(f"Screened {phase} {len(scans)}/{len(subjects[phase])} subjects", flush=True)
+            eligible[phase] = {
+                AXES[axis]: sum(len(scan.candidates[axis]) for scan in scans) for axis in range(3)
+            }
+            choices = choose_slices(scans, split_targets(len(scans), len(subjects["train"])))
             for domain in "AB":
-                (stage / f"{split}{domain}").mkdir()
-        rows = []
-        for scan_rows in pool.map(
-            lambda scan: export_subject(stage, scan, choices[scan.subject.name]), scans
-        ):
-            rows.extend(scan_rows)
-            if len(rows) // 10000 > (len(rows) - len(scan_rows)) // 10000:
-                print(f"Exported {len(rows):,} training pairs", flush=True)
+                (stage / f"{phase}{domain}").mkdir()
+            exported = 0
+            for scan_rows in pool.map(
+                lambda scan: export_subject(stage, phase, scan, choices[scan.subject.name]), scans
+            ):
+                rows.extend(scan_rows)
+                exported += len(scan_rows)
+                if exported // 10000 > (exported - len(scan_rows)) // 10000 or exported == counts[phase]:
+                    print(f"Exported {exported:,} {phase} pairs", flush=True)
 
-    counts = {"train": sum(TRAIN_TARGETS)}
-    for phase in ("val", "test"):
-        evaluation_rows = list(checked_evaluation_rows(stage, evaluation, phase, subjects[phase]))
-        rows.extend(evaluation_rows)
-        counts[phase] = len(evaluation_rows)
-
-    fields = ("split", "file", "subject", "axis", "source_slice_index",
-              "crop_z_start", "crop_z_stop_exclusive", "shared_area_fraction", "missing_t2_fraction",
-              "sha256_t1", "sha256_t2")
     with (stage / "manifest.csv").open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(fields)
+        writer.writerow(MANIFEST_FIELDS)
         writer.writerows(rows)
-    print(f"Verifying all {2 * len(rows):,} PNGs", flush=True)
-    patient_counts = verify_dataset(stage, rows, counts)
+    print(f"Verifying {2 * sum(counts[phase] for phase in phases):,} new PNGs and split provenance", flush=True)
+    patient_counts = verify_dataset(stage, rows, counts, output if expand_evaluation else None)
+    if patient_counts != {phase: len(group) for phase, group in subjects.items()}:
+        raise ValueError("The export did not cover all source subjects")
+    axes_by_phase = {phase: dict(Counter(row[3] for row in rows if row[0] == phase)) for phase in PHASES}
     summary = {
         "pairs": counts,
         "subjects": patient_counts,
-        "train_pairs_by_axis": dict(Counter(row[3] for row in rows if row[0] == "train")),
-        "eligible_pairs_by_axis": {
-            AXES[axis]: sum(len(scan.candidates[axis]) for scan in scans) for axis in range(3)
-        },
+        "train_pairs_by_axis": axes_by_phase["train"],
+        "pairs_by_split_and_axis": axes_by_phase,
+        "eligible_pairs_by_axis": eligible["train"],
+        "eligible_pairs_by_split_and_axis": eligible,
         "max_t2_zero_fraction": MAX_MISSING,
         "min_shared_area_fraction_of_peak": MIN_AREA,
         "extra_axial_trim_per_end": Z_END_TRIM,
-        "eval_pngs_pixel_checked_against_registered_source": True,
+        "patient_splits_disjoint": True,
         "source_registered": str(registered.resolve()),
-        "evaluation_png_source": str(evaluation.resolve()),
         "png_shape": [SIZE, SIZE],
         "png_dtype": "uint8 grayscale",
     }
     (stage / "build_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    stage.rename(output)
+    if expand_evaluation:
+        publish_evaluation(stage, output)
+    else:
+        stage.rename(output)
     print(json.dumps(summary, indent=2), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registered-root", type=Path, required=True)
-    parser.add_argument("--evaluation-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expand-evaluation", action="store_true", help="Retain existing training PNGs")
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
-    build(args.registered_root, args.evaluation_root, args.output, args.workers)
+    output = args.output.resolve()
+    lock = output.with_name(f".{output.name}.lock")
+    lock.open("x").close()
+    try:
+        build(args.registered_root, output, args.workers, args.expand_evaluation)
+    finally:
+        lock.unlink()
 
 
 if __name__ == "__main__":
