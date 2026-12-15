@@ -53,6 +53,7 @@ def parse(task, args=None):
         add('--progress_margin', type=float)
         add('--mmd_scales', type=float, nargs='+', default=[.5, 1., 2.])
         add('--share_epsilon', action='store_true')
+        add('--no_time_weights', action='store_true', help='Ablation: unit coefficients on both classes')
         add('--no_flip', action='store_true')
         add('--reset_queue', action='store_true')
         add('--dt_pretrain_checkpoint')
@@ -75,6 +76,6 @@ def parse(task, args=None):
         if min(cfg.val_samples,cfg.dc_probe_samples,cfg.val_freq,cfg.save_freq,cfg.decay_epochs) < 0 or cfg.print_freq < 1:
             p.error('Invalid monitoring or decay interval')
         losses = [v for k, v in vars(cfg).items() if k.startswith('lambda_')]
-        if min(losses) < 0 or max(losses) == 0:
-            p.error('Loss weights must be nonnegative and enable at least one objective')
+        if min(losses) < 0 or not any(v for k,v in vars(cfg).items() if k.startswith('lambda_') and k!='lambda_Z'):
+            p.error('Use nonnegative losses and a gradient source while the latent queues fill')
     return cfg

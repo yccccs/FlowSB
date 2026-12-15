@@ -107,7 +107,7 @@ def path_terms(cfg, group, fake, rec, dt, dc, margin, log):
         r = call.i / cfg.num_timesteps
         if side == 'b':
             r = 1-r
-        wd, wc = weights(r, cfg.gamma, cfg.delta)
+        wd, wc = (1.,1.) if cfg.no_time_weights else weights(r, cfg.gamma, cfg.delta)
         b = 1 / (cfg.num_timesteps-call.i)
         inverse = b**(-cfg.bridge_grad_alpha)
         log.update({side+'/'+key: val for key, val in dict(r=r, wD=wd, wC=wc, b=b,

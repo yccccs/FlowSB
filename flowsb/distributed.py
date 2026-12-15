@@ -141,16 +141,23 @@ class World:
         dist.broadcast(z, owner)
         return z
 
-    def gradients(self, params):
+    def gradients(self, params, scaler=None, optimizer=None):
+        # Establish identical grad presence before unscale, even on a rank with no local VJP.
         if self.size > 1:
             used = self.sum(torch.tensor([p.grad is not None for p in params],
                                          device=self.device, dtype=torch.int32)).tolist()
-            buckets = {}
             for p, count in zip(params, used):
-                if count:
-                    if p.grad is None:
-                        p.grad = torch.zeros_like(p)
-                    buckets.setdefault((p.device, p.dtype), []).append(p.grad)
+                if count and p.grad is None:
+                    p.grad = torch.zeros_like(p)
+        grads = [p.grad for p in params if p.grad is not None]
+        if not grads:
+            return None
+        if scaler is not None and scaler.is_enabled():
+            scaler.unscale_(optimizer)
+        if self.size > 1:
+            buckets = {}
+            for grad in grads:
+                buckets.setdefault((grad.device, grad.dtype), []).append(grad)
             for gradients in buckets.values():
                 bucket, size = [], 0
                 for grad in gradients:
@@ -161,9 +168,6 @@ class World:
                         bucket, size = [], 0
                 if bucket:
                     self._average(bucket)
-        grads = [p.grad for p in params if p.grad is not None]
-        if not grads:
-            return None
         # Nonfinite local values propagate through SUM. Check the result too for overflow.
         bad = ~torch.stack([torch.isfinite(g).all() for g in grads]).all()
         return not bool(self.sum(bad.int()))
@@ -211,6 +215,8 @@ class Update:
         self.optimizer = torch.optim.Adam(params, lr=cfg.lr, betas=(.5, .999))
         self.params = [p for group in self.optimizer.param_groups for p in group['params']]
         self.scaler = torch.cuda.amp.GradScaler(enabled=cfg.amp_mode == 'fp16')
+        if self.scaler.is_enabled():
+            self.scaler.scale(torch.zeros((), device=world.device))
         self.steps = self.skips = 0
         self.measure = hasattr(cfg, 'diagnostics_freq')
 
@@ -218,13 +224,8 @@ class Update:
         self.scaler.scale(loss).backward()
 
     def step(self):
-        if self.scaler.is_enabled():
-            # A pure MMD ablation may have no graph before its first full FIFO.
-            if not any(p.grad is not None for p in self.params):
-                self.scaler.scale(torch.zeros((), device=self.world.device))
-            self.scaler.unscale_(self.optimizer)
         with self.world.timed('grad_reduce_check_s') if self.measure else nullcontext():
-            finite = self.world.gradients(self.params)
+            finite = self.world.gradients(self.params, self.scaler, self.optimizer)
         if finite:
             self.optimizer.step()
             self.steps += 1
@@ -236,8 +237,6 @@ class Update:
                 state = self.scaler.state_dict()
                 state['_growth_tracker'] = 0
                 self.scaler.load_state_dict(state)
-        elif self.scaler.is_enabled():
-            self.scaler.update(self.scaler.get_scale())
         return bool(finite)
 
     def clear(self):

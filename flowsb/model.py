@@ -197,7 +197,7 @@ class FlowSB:
         if c.lambda_cyc:
             cyc = b(fake, index(fake, 0), group.cycle_eps, return_latent=False).endpoint
             cycle = F.l1_loss(cyc, group.source)
-            log.update(cyc=cycle.detach(), cycle_wC=c.delta)
+            log.update(cyc=cycle.detach(), cycle_wC=1. if c.no_time_weights else c.delta)
         with torch.no_grad():
             for side, value, call in [('f', out, main), ('b', back, rev)]:
                 if call is None:
