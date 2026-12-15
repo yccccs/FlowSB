@@ -6,8 +6,9 @@ from torch import nn
 from flowsb.config import parse
 from flowsb.distributed import World
 from flowsb.model import FlowSB
-from flowsb.objectives import cycle_vjp
-from flowsb.paths import weights
+from flowsb.objectives import cycle_vjp, path_terms, energy
+from flowsb.paths import weights, Call
+from flowsb.model import Group
 
 
 def tiny(extra=()):
@@ -52,6 +53,29 @@ class Gradients(unittest.TestCase):
         cycle_vjp(value, f, b, .71, .13, False)
         for i, (p,v) in enumerate(zip(params,expected)):
             self.assertTrue(torch.allclose(p.grad, 1+v*(.71 if i<2 else .13)))
+
+    def test_two_sided_scaling_and_progress_sign(self):
+        class Score(nn.Module):
+            def forward(self, x, y=None):
+                return (x if y is None else x+y).flatten(1).mean(1)
+        c = tiny()
+        x = torch.ones(1,1,1,1)
+        f, b = (torch.tensor([[[[v]]]], requires_grad=True) for v in (2.,-2.))
+        calls = [Call(x,i,None,x*0,None) for i in (0,2)]
+        group = Group(1,x,*calls,None,None,None,0)
+        for c.bridge_grad_alpha in (0.,.5,1.):
+            terms = path_terms(c,group,f,b,Score(),Score(),5.,{})
+            gf, gb = torch.autograd.grad(terms['pi'],(f,b),retain_graph=True)
+            domain = [.1*.25**(1-c.bridge_grad_alpha),.5*.5**(1-c.bridge_grad_alpha)]
+            self.assertAlmostEqual(gf.item(),domain[0])
+            self.assertAlmostEqual(gb.item(),-domain[1])
+            g = torch.autograd.grad(terms['prog_f']+terms['prog_b'],(f,b),retain_graph=True)
+            self.assertAlmostEqual(g[0].item(),-domain[0])
+            self.assertAlmostEqual(g[1].item(),domain[1])
+            gc = torch.autograd.grad(terms['id'],(f,b))
+            slope = -torch.sigmoid(torch.tensor(-.75)).item()
+            self.assertAlmostEqual(gc[0].item(),slope*.9*.25**(1-c.bridge_grad_alpha))
+            self.assertAlmostEqual(gc[1].item(),slope*.5*.5**(1-c.bridge_grad_alpha))
 
     def test_routes_internal_and_boundary(self):
         m = self.model
@@ -103,8 +127,28 @@ class Gradients(unittest.TestCase):
                 m.accumulate(d,groups[d[0]],1,False,{})
             return torch.cat([p.grad.flatten().clone() for p in u.params])
         first, second = gradients(['AB']), gradients(['BA'])
+        terms, cycle, stats = m.objective('AB',groups['A'],1,False)
+        params = m.updates['G'].params
+        ordinary = torch.autograd.grad(sum(terms.values()),params,retain_graph=True)
+        cyc = torch.autograd.grad(cycle,params)
+        expected = torch.cat([(g+h*(stats['f/wC'] if i<len(params)//2 else stats['cycle_wC'])).flatten()
+                              for i,(g,h) in enumerate(zip(ordinary,cyc))])
+        self.assertTrue(torch.allclose(first,expected*.5,atol=2e-6))
         for order in (['AB','BA'],['BA','AB']):
             self.assertTrue(torch.allclose(gradients(order),first+second,atol=2e-6))
+
+    def test_sb_coefficients_and_local_logsumexp(self):
+        m = self.model
+        group = m.prepare(self.data,1,0)['A']
+        p, q = group.main, group.aux
+        a, c = energy(m.nets['E_AB'],p,q,p.endpoint,q.endpoint)
+        k = torch.ones(1,dtype=torch.long)
+        first, second = [torch.cat([v.x,v.endpoint],1) for v in (p,q)]
+        logits = m.nets['E_AB'](first,k,second)
+        self.assertTrue(torch.allclose(c,logits.exp().sum().log()))
+        terms, _, _ = m.objective('AB',group,1,False)
+        expected = m.cfg.tau * ((p.x-p.endpoint).square().mean()-.75*(a-c))
+        self.assertTrue(torch.allclose(terms['SB'],m.cfg.lambda_SB*expected))
 
     def test_freeze_then_adapt_and_invalid_negative(self):
         m = self.model

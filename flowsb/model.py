@@ -168,7 +168,8 @@ class FlowSB:
             with torch.no_grad():
                 var = torch.cat([out.mu, other.mu]).var(0, unbiased=False).mean()
                 log['f/mu_var'] = var
-                log['f/conditional_fraction'] = out.logvar.exp().mean() / (out.logvar.exp().mean()+var)
+                variance = out.logvar.exp().mean()
+                log['f/conditional_fraction'] = variance / (variance+var).clamp_min(1e-30)
         if c.lambda_Z:
             generator = torch.Generator(device=fake.device).manual_seed(group.prior_seed)
             for side, name, value, call in [('f', direction, out, main), ('b', direction[::-1], back, rev)]:
@@ -214,7 +215,7 @@ class FlowSB:
 
     def accumulate(self, direction, group, step, diagnostics, logs):
         update = self.updates['G']
-        with amp(self.cfg.amp_mode):
+        with self.world.timed('g_forward_s'), amp(self.cfg.amp_mode):
             terms, cycle, stats = self.objective(direction, group, step, diagnostics)
         logs.update(prefixed(direction, stats))
         regular = sum(terms.values())
@@ -243,11 +244,16 @@ class FlowSB:
         self.critics(groups, batch, epoch, ratio, logs)
         after_critics = time.perf_counter()
         for direction in ('AB', 'BA'):
-            self.accumulate(direction, groups[direction[0]], step, diagnostics, logs)
+            with self.world.timed('g_total_s'):
+                self.accumulate(direction, groups[direction[0]], step, diagnostics, logs)
         after_accumulation = time.perf_counter()
+        posterior = torch.stack([v for k,v in logs.items() if k.endswith(('conditional_var','replay_max'))])
+        if self.world.sum((~torch.isfinite(posterior)).any().int()):
+            raise FloatingPointError(f'Nonfinite posterior or replay at step {step}, k={k}')
         success = update.step()
         if self.queue:
-            self.queue.finish(success, step, self.world.select)
+            with self.world.timed('queue_sync_s'):
+                self.queue.finish(success, step, self.world.select)
         for direction in ('AB', 'BA'):
             norms = [p.grad.norm() for p in self.nets['G_'+direction].parameters() if p.grad is not None]
             logs[direction+'/grad_norm'] = torch.stack(norms).norm() if norms else 0.
@@ -259,4 +265,6 @@ class FlowSB:
                     generator_s=after_accumulation-after_critics, sync_step_s=time.perf_counter()-after_accumulation)
         keys = [key for key, val in logs.items() if torch.is_tensor(val)]
         logs.update(zip(keys, torch.stack([logs[key].float() for key in keys]).cpu().tolist()))
+        logs.update(self.world.flush_times())
+        logs['g_backward_s'] = logs['g_total_s'] - logs['g_forward_s']
         return logs

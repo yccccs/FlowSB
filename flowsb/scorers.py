@@ -40,7 +40,13 @@ class SameSource(nn.Module):
             h = layer(h)
             a, b = h.chunk(2)
             maps.extend([(a-b).abs(), a*b])
-        fused = torch.cat([F.adaptive_avg_pool2d(v, h.shape[-2:]) for v in maps], 1)
+        def pool(v):
+            if v.shape[-2:] == h.shape[-2:]:
+                return v
+            if v.size(2) % h.size(2) or v.size(3) % h.size(3):
+                return F.adaptive_avg_pool2d(v, h.shape[-2:])
+            return F.avg_pool2d(v, (v.size(2)//h.size(2), v.size(3)//h.size(3)))
+        fused = torch.cat([pool(v) for v in maps], 1)
         return self.compare(fused).float().mean((1, 2, 3))
 
 

@@ -4,6 +4,13 @@ from torch import nn
 from torch.nn import functional as F
 
 
+def replicate(x, n):
+    if not (x.is_cuda and torch.are_deterministic_algorithms_enabled()):
+        return F.pad(x, (n, n, n, n), mode='replicate')
+    x = torch.cat((x[..., :1].expand(-1,-1,-1,n), x, x[..., -1:].expand(-1,-1,-1,n)), -1)
+    return torch.cat((x[..., :1, :].expand(-1,-1,n,-1), x, x[..., -1:, :].expand(-1,-1,n,-1)), -2)
+
+
 class NormalizedSobelLoss(nn.Module):
     """L1 edge loss with a detached reference and per-image normalization scale."""
 
@@ -16,7 +23,7 @@ class NormalizedSobelLoss(nn.Module):
     def normalized_edges(self, image):
         channels = image.size(1)
         kernels = self.kernels.to(image)
-        edges = F.conv2d(F.pad(image, (1, 1, 1, 1), mode='replicate'),
+        edges = F.conv2d(replicate(image, 1),
                          kernels.repeat(channels, 1, 1, 1), groups=channels).abs()
         scale = edges.mean(dim=(1, 2, 3), keepdim=True).detach()
         return edges / (scale + self.eps)
@@ -40,14 +47,14 @@ class MINDLoss(nn.Module):
 
     def descriptor(self, image):
         height, width = image.shape[-2:]
-        padded = F.pad(image, (2, 2, 2, 2), mode='replicate')
+        padded = replicate(image, 2)
         neighbours = [padded[:, :, 2 + dy:2 + dy + height, 2 + dx:2 + dx + width]
                       for dy, dx in ((-2, 0), (2, 0), (0, -2), (0, 2))]
         distances = []
         for first, second in ((0, 2), (0, 3), (1, 2), (1, 3)):
             squared_diff = (neighbours[first] - neighbours[second]).square()
             distances.append(F.avg_pool2d(
-                F.pad(squared_diff, (2, 2, 2, 2), mode='replicate'), 5, stride=1))
+                replicate(squared_diff, 2), 5, stride=1))
         distances = torch.cat(distances, dim=1)
         distances = distances - distances.min(dim=1, keepdim=True)[0]
         variance = distances.mean(dim=1, keepdim=True)

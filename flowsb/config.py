@@ -14,6 +14,7 @@ def parse(task, args=None):
     add('--num_workers', type=int, default=0)
     add('--timeout_minutes', type=int, default=60)
     add('--amp_mode', choices=['off', 'fp16', 'bf16'], default='off')
+    add('--fast_kernels', action='store_true', help='Allow nondeterministic CUDA backward kernels')
     if task != 'test':
         add('--size', type=int, default=256)
         add('--lr', type=float, default=.0002)
@@ -41,7 +42,7 @@ def parse(task, args=None):
                                  dc_freeze_epochs=5, dc_generated_ramp_epochs=10,
                                  num_patches=256, decay_epochs=200, max_steps=0,
                                  print_freq=20, save_freq=1000, val_freq=1000, val_limit=0,
-                                 val_samples=4, diagnostics_freq=500).items():
+                                 val_samples=4, dc_probe_samples=8, diagnostics_freq=500).items():
             add('--'+key, type=int, default=default)
         for key, default in dict(tau=.005, gamma=1., delta=.1, bridge_grad_alpha=1.,
                                  progress_eta=.1, dc_generated_ratio=.5, nce_temperature=.07).items():
@@ -59,7 +60,7 @@ def parse(task, args=None):
     cfg = p.parse_args(args)
     if cfg.batch_size < 1 or (task != 'test' and (cfg.epochs < 1 or cfg.size < 32)):
         p.error('Need a positive batch size, at least one epoch and images >= 32')
-    if task == 'pretrain' and (not 0 < cfg.holdout < 1 or cfg.width % 4 or cfg.depth < 1):
+    if task == 'pretrain' and (not 0 < cfg.holdout < 1 or cfg.width < 4 or cfg.width % 4 or cfg.depth < 1):
         p.error('Need 0 < holdout < 1, width divisible by four and positive depth')
     if task == 'train':
         if not (cfg.num_timesteps >= 2 and cfg.tau >= 0 and cfg.gamma > 0 and 0 <= cfg.delta < .5
@@ -71,6 +72,9 @@ def parse(task, args=None):
                 or min(cfg.enc_resblocks, cfg.dec_resblocks) < 1
                 or cfg.size % (2**cfg.n_downsample) or cfg.size // (2**cfg.n_downsample) < 2):
             p.error('Check image size, even generator width and encoder/decoder shape')
-        if any(v < 0 for k, v in vars(cfg).items() if k.startswith('lambda_')):
-            p.error('Loss weights must be nonnegative')
+        if min(cfg.val_samples,cfg.dc_probe_samples,cfg.val_freq,cfg.save_freq,cfg.decay_epochs) < 0 or cfg.print_freq < 1:
+            p.error('Invalid monitoring or decay interval')
+        losses = [v for k, v in vars(cfg).items() if k.startswith('lambda_')]
+        if min(losses) < 0 or max(losses) == 0:
+            p.error('Loss weights must be nonnegative and enable at least one objective')
     return cfg

@@ -9,7 +9,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from models.networks import TimeEmbedding
+from models.networks import ReflectPad, TimeEmbedding
 
 
 class Prediction(NamedTuple):
@@ -33,7 +33,7 @@ class LayerNorm(nn.Module):
 
 
 def conv(inputs, outputs, kernel, stride=1):
-    return nn.Sequential(nn.ReflectionPad2d((kernel - 1) // 2),
+    return nn.Sequential(ReflectPad((kernel - 1) // 2),
                          nn.Conv2d(inputs, outputs, kernel, stride))
 
 

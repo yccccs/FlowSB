@@ -25,15 +25,30 @@ def initialize(module):
     return module
 
 
+class ReflectPad(nn.Module):
+    """Slice copies give a deterministic CUDA backward on older torch builds."""
+    def __init__(self, padding):
+        super().__init__()
+        self.p = padding
+
+    def forward(self, x):
+        p = self.p
+        if not (x.is_cuda and torch.are_deterministic_algorithms_enabled()):
+            return F.pad(x, (p, p, p, p), mode='reflect')
+        x = torch.cat((x[..., 1:p+1].flip(-1), x, x[..., -p-1:-1].flip(-1)), dim=-1)
+        return torch.cat((x[..., 1:p+1, :].flip(-2), x, x[..., -p-1:-1, :].flip(-2)), dim=-2)
+
+
 class Downsample(nn.Module):
     def __init__(self, channels):
         super().__init__()
         kernel = torch.tensor([1., 2., 1.])
         kernel = kernel[:, None] * kernel[None, :] / 16
         self.register_buffer('kernel', kernel[None, None].repeat(channels, 1, 1, 1))
+        self.pad = ReflectPad(1)
 
     def forward(self, x):
-        return F.conv2d(F.pad(x, (1, 1, 1, 1), mode='reflect'),
+        return F.conv2d(self.pad(x),
                         self.kernel, stride=2, groups=x.size(1))
 
 

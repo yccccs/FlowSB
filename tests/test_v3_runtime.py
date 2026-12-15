@@ -1,4 +1,3 @@
-import copy
 import csv
 import tempfile
 import unittest
@@ -32,7 +31,7 @@ class Runtime(unittest.TestCase):
     def setUp(self):
         torch.set_num_threads(1)
         torch.manual_seed(147)
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(dir='.')
         self.root = Path(self.tmp.name)
         fixture(self.root)
         self.catalog = Catalog(self.root)

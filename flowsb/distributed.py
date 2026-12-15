@@ -4,9 +4,9 @@ import os
 import platform
 import random
 import subprocess
+import time
 from contextlib import contextmanager, nullcontext
 from datetime import timedelta
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -65,6 +65,30 @@ def amp(mode):
 class World:
     def __init__(self, device, rank=0, size=1):
         self.device, self.rank, self.size = torch.device(device), rank, size
+        self.timings = []
+
+    @contextmanager
+    def timed(self, label):
+        if self.device.type == 'cuda':
+            start, stop = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+            start.record()
+            yield
+            stop.record()
+            self.timings.append((label, start, stop))
+        else:
+            start = time.perf_counter()
+            yield
+            self.timings.append((label, start, time.perf_counter()))
+
+    def flush_times(self):
+        result = {}
+        if self.device.type == 'cuda' and self.timings:
+            self.timings[-1][2].synchronize()
+        for label, start, stop in self.timings:
+            elapsed = start.elapsed_time(stop)/1000 if self.device.type == 'cuda' else stop-start
+            result[label] = result.get(label, 0.) + elapsed
+        self.timings.clear()
+        return result
 
     def gather(self, obj):
         if self.size == 1:
@@ -157,6 +181,9 @@ def launch(cfg):
                          [('RANK', '0'), ('WORLD_SIZE', '1'), ('LOCAL_RANK', '0')])
     cuda = cfg.device == 'cuda'
     if cuda:
+        if not cfg.fast_kernels:
+            os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
+        torch.use_deterministic_algorithms(not cfg.fast_kernels)
         torch.cuda.set_device(local)
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
@@ -185,14 +212,19 @@ class Update:
         self.params = [p for group in self.optimizer.param_groups for p in group['params']]
         self.scaler = torch.cuda.amp.GradScaler(enabled=cfg.amp_mode == 'fp16')
         self.steps = self.skips = 0
+        self.measure = hasattr(cfg, 'diagnostics_freq')
 
     def backward(self, loss):
         self.scaler.scale(loss).backward()
 
     def step(self):
         if self.scaler.is_enabled():
+            # A pure MMD ablation may have no graph before its first full FIFO.
+            if not any(p.grad is not None for p in self.params):
+                self.scaler.scale(torch.zeros((), device=self.world.device))
             self.scaler.unscale_(self.optimizer)
-        finite = self.world.gradients(self.params)
+        with self.world.timed('grad_reduce_check_s') if self.measure else nullcontext():
+            finite = self.world.gradients(self.params)
         if finite:
             self.optimizer.step()
             self.steps += 1

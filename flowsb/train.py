@@ -6,13 +6,15 @@ from argparse import Namespace
 from pathlib import Path
 
 import torch
+from torch.utils.data import DataLoader
 
 from util.runtime import append_json
 from .config import parse
 from .data import Catalog, Streams, loader
-from .distributed import World, environment, launch, restore_rng, rng_state
+from .distributed import World, environment, launch, restore_rng, rng_state, seed_all
 from .evaluation import evaluate, serial
 from .model import FlowSB
+from .objectives import source_loss
 from .storage import commit, directory, load, save, strip_module, write_json
 
 
@@ -71,14 +73,50 @@ def summary(shards, batch):
     return row
 
 
+def partition(catalog, metadata):
+    """Reserve every scorer's internal holdout throughout joint training."""
+    reserved = set()
+    probe = None
+    for name, entry in metadata.items():
+        opt = entry['options']
+        held = catalog.pools('holdout', opt['holdout'], opt['split_seed'])
+        reserved.update(s.subject for rows in held.values() for s in rows)
+        if name == 'dc':
+            probe = held
+    fit = {d: [s for s in rows if s.subject not in reserved] for d,rows in catalog.pools().items()}
+    return fit, probe
+
+
+@torch.no_grad()
+def probe_dc(model, held):
+    """Rank-zero, fixed internal transition. No paired references, queues or update calls."""
+    cfg = model.cfg
+    if not held or not cfg.dc_probe_samples:
+        return {}
+    local = World(model.world.device)
+    state = rng_state(local.device)
+    try:
+        seed_all(cfg.seed)
+        dataset = Streams(held,cfg,0,auxiliary=True,pairs=True)
+        count = min(len(dataset), cfg.dc_probe_samples)
+        batch = next(iter(DataLoader(dataset,batch_size=count)))
+        k = (cfg.num_timesteps-2)//2
+        groups = model.prepare(batch,k,1.)
+        stats = {'k': k, 'samples_per_domain': count}
+        source_loss(model.nets['dc'],groups,batch,cfg,1.,local,stats)
+        return {key: float(v) for key,v in stats.items()}
+    finally:
+        restore_rng(state,local.device)
+
+
 def train(cfg, world, ck=None):
     out = directory(Path(cfg.checkpoints_dir)/cfg.name, world, ck is not None)
     machines = world.gather(environment(world, cfg.amp_mode))
     catalog = Catalog(cfg.dataroot)
     world.agree(catalog.digest)
-    pools = catalog.pools()
-    length = min(map(len, pools.values())) // (world.size*cfg.batch_size)
     model = FlowSB(cfg, world, catalog.digest, ck['pretraining'] if ck else None)
+    pools, held = partition(catalog, model.pretraining)
+    length = min(map(len, pools.values())) // (world.size*cfg.batch_size)
     epoch0, cursor, step, best = 1, 0, 0, -math.inf
     schedule = {k: (max(0, cfg.epochs-(cfg.dc_freeze_epochs if k=='dc' else 0))*length,
                     cfg.decay_epochs*length) for k in model.updates}
@@ -116,9 +154,6 @@ def train(cfg, world, ck=None):
                 if step == 1 or step % cfg.print_freq == 0 or 'nonfinite' in stats:
                     print('step', step, 'k', log['k'], 'G updates', log['G/updates'],
                           'images/s', round(stats['images_s'], 2), stats.get('nonfinite', ''), flush=True)
-            if any(k.endswith('conditional_var') or k.endswith('replay_max')
-                   for k in stats.get('nonfinite', [])):
-                raise FloatingPointError('Nonfinite posterior or endpoint, inspect train.jsonl')
             end = i == length
             stop = cfg.max_steps and step >= cfg.max_steps
             validate = cfg.val_freq and (end or stop or step % cfg.val_freq == 0)
@@ -136,7 +171,8 @@ def train(cfg, world, ck=None):
                     values = [r[str(cfg.eval_seeds[0])]['slice_mean'] for r in results.values()]
                     score = sum(v['PSNR']+20*v['SSIM'] for v in values)/2
                     append_json(out/'validation.jsonl', serial(dict(step=step, epoch=epoch, score=score,
-                                metrics=results, seconds=time.perf_counter()-started, metric_prediction_range=[-1,1])))
+                                metrics=results, dc_holdout=probe_dc(model,held),
+                                seconds=time.perf_counter()-started, metric_prediction_range=[-1,1])))
                 score = world.gather(score)[0]
                 improved = score > best
                 best = max(score, best)

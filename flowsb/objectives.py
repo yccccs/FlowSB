@@ -53,7 +53,8 @@ def source_loss(dc, groups, batch, cfg, ratio, world, logs):
         types = ['anchor_f', 'anchor_b']
         if group.main.i < cfg.num_timesteps-1:
             types.append('joint')
-        if mask.any():
+        valid = bool(mask.any())
+        if valid:
             x, y, x2, y2 = [v.successor(cfg)[mask] for v in
                              (group.main, group.rev, group.aux, group.aux_rev)]
             pairs = [(group.source[mask], x, x2), (group.source[mask], y, y2), (x, y, y2)]
@@ -61,7 +62,7 @@ def source_loss(dc, groups, batch, cfg, ratio, world, logs):
             key = d+'/'+label
             local = real.new_zeros(())
             pos, neg = local, local
-            if mask.any():
+            if valid:
                 a, b, c = pairs[i]
                 p, n = dc(torch.cat([a, a]).detach(), torch.cat([b, c]).detach()).chunk(2)
                 local = source_bce(p, n).sum()
