@@ -1,0 +1,145 @@
+"""Independent real-only DT/DC runs with patient-held-out calibration."""
+import time
+from argparse import Namespace
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+from util.runtime import append_json
+from .config import parse
+from .data import Catalog, Streams, loader, seed_for
+from .distributed import Update, amp, environment, launch, restore_rng, rng_state, seed_all
+from .scorers import Modality, SameSource, augment, balanced, pair_logits
+from .storage import directory, load, save, strip_module, write_json
+
+
+def scorer(cfg):
+    return (Modality if cfg.scorer == 'dt' else SameSource)(cfg.width, cfg.depth)
+
+
+def pretrained(path, name, catalog_digest):
+    if not path:
+        raise ValueError(f'Active {name} losses require --{name}_pretrain_checkpoint')
+    ck = load(path, name)
+    if ck['manifest'] != catalog_digest:
+        raise ValueError('Pretraining and main training require the same checked data partition')
+    net = scorer(Namespace(**ck['options']))
+    net.load_state_dict(strip_module(ck['model']))
+    return net.eval().requires_grad_(False), dict(holdout=ck['holdout'], epoch=ck['epoch'],
+                                                 options=ck['options'], commit=ck['commit'])
+
+
+def describe(scores):
+    return {k: dict(mean=float(np.mean(v)), std=float(np.std(v)), n=len(v),
+                    accuracy=float(np.mean((np.array(v) >= 0) == (k in ('B', 'positive')))))
+            for k, v in scores.items()}
+
+
+@torch.no_grad()
+def evaluate(net, pools, cfg, world):
+    state = rng_state(world.device)
+    net.eval()
+    data = Streams(pools, cfg, 0, pairs=cfg.scorer == 'dc', evaluation=True)
+    scores = defaultdict(list)
+    for batch in loader(data, world, training=False):
+        for d in 'AB':
+            if d not in batch:
+                continue
+            x = batch[d].to(world.device)
+            if cfg.scorer == 'dt':
+                scores[d].append(net(x).item())
+            else:
+                seed_all(seed_for(cfg.seed, d, batch[d+'_id'][0]))
+                p, n = pair_logits(net, x, batch[d+'_neg'].to(world.device))
+                scores['positive'].append(p.item())
+                scores[batch[d+'_kind'][0]].append(n.item())
+    total = defaultdict(list)
+    for shard in world.gather(dict(scores)):
+        for key, values in shard.items():
+            total[key].extend(values)
+    positive = 'B' if cfg.scorer == 'dt' else 'positive'
+    pos = torch.tensor(total[positive])
+    neg = torch.tensor([v for k in total if k != positive for v in total[k]])
+    metrics = dict(loss=float(.5*(F.softplus(-pos).mean()+F.softplus(neg).mean())),
+                   accuracy=float(.5*((pos >= 0).float().mean()+(neg < 0).float().mean())),
+                   scores=describe(total))
+    if cfg.scorer == 'dt':
+        metrics['gap'] = float(pos.mean()-neg.mean())
+    net.train()
+    restore_rng(state, world.device)
+    return metrics, total
+
+
+def run(cfg, world, ck):
+    catalog = Catalog(cfg.dataroot)
+    world.agree(catalog.digest)
+    pools, held = [catalog.pools(k, cfg.holdout, cfg.split_seed) for k in ('fit', 'holdout')]
+    out = directory(Path(cfg.checkpoints_dir) / cfg.name / cfg.scorer, world, ck is not None)
+    machines = world.gather(environment(world, cfg.amp_mode))
+    if not world.rank:
+        counts = {k: {d: [len(rows), len({s.subject for s in rows})] for d, rows in group.items()}
+                  for k, group in [('fit', pools), ('holdout', held)]}
+        write_json(out/'config.json', dict(options=vars(cfg), machines=machines,
+                                          manifest=catalog.digest, slices_patients=counts))
+    net = scorer(cfg).to(world.device)
+    update = Update(net.parameters(), cfg, world)
+    if ck:
+        if ck['manifest'] != catalog.digest:
+            raise ValueError('Pretraining partition changed')
+        net.load_state_dict(strip_module(ck['model']))
+        update.load_state_dict(ck['update'])
+        world.agree(update.state_dict())
+        if len(ck['rng']) == world.size:
+            restore_rng(ck['rng'][world.rank], world.device)
+    world.sync(net)
+    for epoch in range(ck['epoch']+1 if ck else 1, cfg.epochs+1):
+        start = time.perf_counter()
+        dataset = Streams(pools, cfg, epoch, pairs=cfg.scorer == 'dc')
+        totals = torch.zeros(3, device=world.device)
+        for batch in loader(dataset, world):
+            a, b = [batch[d].to(world.device, non_blocking=True) for d in 'AB']
+            update.clear()
+            with amp(cfg.amp_mode):
+                if cfg.scorer == 'dt':
+                    neg, pos = net(augment(torch.cat([a, b]))).chunk(2)
+                else:
+                    negatives = torch.cat([batch[d+'_neg'] for d in 'AB']).to(world.device, non_blocking=True)
+                    pos, neg = pair_logits(net, torch.cat([a, b]), negatives)
+            loss = balanced(pos, neg)
+            update.backward(loss.mean())
+            if update.step():
+                totals[0] += loss.detach().sum()
+                totals[1] += .5*((pos >= 0).sum()+(neg < 0).sum())
+                totals[2] += len(pos)
+        loss, correct, count = world.sum(totals).tolist()
+        if not count:
+            raise FloatingPointError('All pretraining updates failed')
+        metrics, scores = evaluate(net, held, cfg, world)
+        states = world.gather(rng_state(world.device))
+        record = dict(epoch=epoch, train_loss=loss/count, train_accuracy=correct/count,
+                      holdout=metrics, seconds=time.perf_counter()-start, updates=update.steps,
+                      skips=update.skips, global_batch=cfg.batch_size*world.size)
+        if not world.rank:
+            append_json(out/'train.jsonl', record)
+            print(cfg.scorer, epoch, round(loss/count, 5), metrics, flush=True)
+            write_json(out/'holdout_scores.json', scores)
+            save(out/'latest.pt', dict(kind=cfg.scorer, model=net.state_dict(), options=vars(cfg),
+                                        manifest=catalog.digest, epoch=epoch, update=update.state_dict(),
+                                        holdout=metrics, rng=states))
+        world.barrier()
+    metrics, scores = evaluate(net, pools, cfg, world)
+    if not world.rank:
+        write_json(out/'fit_scores.json', dict(metrics=metrics, scores=scores))
+
+
+if __name__ == '__main__':
+    cfg = parse('pretrain')
+    ck = load(cfg.resume, cfg.scorer) if cfg.resume else None
+    if ck:
+        cfg = Namespace(**dict(ck['options'], resume=cfg.resume, epochs=cfg.epochs, device=cfg.device,
+                               dataroot=cfg.dataroot, num_workers=cfg.num_workers))
+    with launch(cfg) as world:
+        run(cfg, world, ck)

@@ -1,0 +1,76 @@
+"""Initial research settings, not tuned hyperparameters."""
+import argparse
+
+
+def parse(task, args=None):
+    p = argparse.ArgumentParser(description='FlowSB V3 ' + task,
+                                formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    add = p.add_argument
+    add('--device', choices=['cuda', 'cpu'], default='cuda')
+    add('--dataroot', default='dataset/ixi_v3')
+    add('--name', default='flowsb_v3')
+    add('--seed', type=int, default=0)
+    add('--batch_size', type=int, default=1, help='per rank')
+    add('--num_workers', type=int, default=0)
+    add('--timeout_minutes', type=int, default=60)
+    add('--amp_mode', choices=['off', 'fp16', 'bf16'], default='off')
+    if task != 'test':
+        add('--size', type=int, default=256)
+        add('--lr', type=float, default=.0002)
+        add('--epochs', type=int, default=200 if task == 'train' else 5)
+        add('--checkpoints_dir', default='checkpoints')
+        add('--resume')
+    if task == 'pretrain':
+        add('scorer', choices=['dt', 'dc'])
+        add('--width', type=int, default=16)
+        add('--depth', type=int, default=4)
+        add('--holdout', type=float, default=.2)
+        add('--split_seed', type=int, default=0)
+    else:
+        add('--eval_seeds', type=int, nargs='+', default=[0])
+        add('--no_save_states', action='store_true')
+    if task == 'test':
+        add('--checkpoint', required=True)
+        add('--phase', choices=['test', 'val'], default='test')
+        add('--direction', choices=['both', 'AtoB', 'BtoA'], default='both')
+        add('--results_dir', default='results')
+        add('--num_test', type=int, default=0)
+    if task == 'train':
+        for key, default in dict(ngf=64, ndf=64, n_downsample=2, enc_resblocks=4, dec_resblocks=4,
+                                 num_timesteps=5, latent_queue_size=9, mmd_warmup=0,
+                                 dc_freeze_epochs=5, dc_generated_ramp_epochs=10,
+                                 num_patches=256, decay_epochs=200, max_steps=0,
+                                 print_freq=20, save_freq=1000, val_freq=1000, val_limit=0,
+                                 val_samples=4, diagnostics_freq=500).items():
+            add('--'+key, type=int, default=default)
+        for key, default in dict(tau=.005, gamma=1., delta=.1, bridge_grad_alpha=1.,
+                                 progress_eta=.1, dc_generated_ratio=.5, nce_temperature=.07).items():
+            add('--'+key, type=float, default=default)
+        for loss, weight in dict(GAN=1.2, SB=.1, Z=1., prog=1., pi=1., id=1., anchor=1.,
+                                 rec=1., cyc=1., NCE=0., edge=0., MIND=0.).items():
+            add('--lambda_'+loss, type=float, default=weight)
+        add('--progress_margin', type=float)
+        add('--mmd_scales', type=float, nargs='+', default=[.5, 1., 2.])
+        add('--share_epsilon', action='store_true')
+        add('--no_flip', action='store_true')
+        add('--reset_queue', action='store_true')
+        add('--dt_pretrain_checkpoint')
+        add('--dc_pretrain_checkpoint')
+    cfg = p.parse_args(args)
+    if cfg.batch_size < 1 or (task != 'test' and (cfg.epochs < 1 or cfg.size < 32)):
+        p.error('Need a positive batch size, at least one epoch and images >= 32')
+    if task == 'pretrain' and (not 0 < cfg.holdout < 1 or cfg.width % 4 or cfg.depth < 1):
+        p.error('Need 0 < holdout < 1, width divisible by four and positive depth')
+    if task == 'train':
+        if not (cfg.num_timesteps >= 2 and cfg.tau >= 0 and cfg.gamma > 0 and 0 <= cfg.delta < .5
+                and 0 <= cfg.bridge_grad_alpha <= 1 and cfg.latent_queue_size >= 1
+                and min(cfg.mmd_scales) > 0 and 0 <= cfg.dc_generated_ratio < 1
+                and cfg.dc_generated_ramp_epochs >= 1 and cfg.dc_freeze_epochs >= 0):
+            p.error('Invalid bridge, time weighting, queue or DC schedule')
+        if (cfg.ngf < 4 or cfg.ngf % 2 or cfg.ndf < 1 or cfg.n_downsample < 1
+                or min(cfg.enc_resblocks, cfg.dec_resblocks) < 1
+                or cfg.size % (2**cfg.n_downsample) or cfg.size // (2**cfg.n_downsample) < 2):
+            p.error('Check image size, even generator width and encoder/decoder shape')
+        if any(v < 0 for k, v in vars(cfg).items() if k.startswith('lambda_')):
+            p.error('Loss weights must be nonnegative')
+    return cfg
