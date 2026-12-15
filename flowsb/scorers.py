@@ -59,5 +59,6 @@ def pair_logits(dc, x, negative, transform=augment):
                                                      transform(negative.detach())])).chunk(2)
 
 
-def balanced(pos, neg):
-    return .5 * (F.softplus(-pos.float()) + F.softplus(neg.float()))
+def source_bce(pos, neg):
+    """Eq. 22 sums the two class expectations. DT (Eq. 19) averages them."""
+    return F.softplus(-pos.float()) + F.softplus(neg.float())

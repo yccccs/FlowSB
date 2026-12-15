@@ -3,7 +3,7 @@ import torch
 from torch.nn import functional as F
 
 from .paths import index, grad_scale, weights
-from .scorers import balanced, pair_logits
+from .scorers import source_bce, pair_logits
 
 
 def energy(e, main, auxiliary, fake, other):
@@ -31,7 +31,7 @@ def source_loss(dc, groups, batch, cfg, ratio, world, logs):
     real = []
     for d, group in groups.items():
         p, n = pair_logits(dc, group.source, batch[d+'_neg'].to(world.device, non_blocking=True))
-        real.append(balanced(p, n).mean())
+        real.append(source_bce(p, n).mean())
         logs[d+'/real_pos'] = (p >= 0).float().mean()
         logs[d+'/real_neg'] = (n < 0).float().mean()
         for kind in ('layer', 'patient'):
@@ -64,7 +64,7 @@ def source_loss(dc, groups, batch, cfg, ratio, world, logs):
             if mask.any():
                 a, b, c = pairs[i]
                 p, n = dc(torch.cat([a, a]).detach(), torch.cat([b, c]).detach()).chunk(2)
-                local = balanced(p, n).sum()
+                local = source_bce(p, n).sum()
                 pos, neg = (p >= 0).float().sum(), (n < 0).float().sum()
             # Later gradient averaging divides by world size exactly once.
             scale = world.size / count

@@ -12,7 +12,7 @@ from util.runtime import append_json
 from .config import parse
 from .data import Catalog, Streams, loader, seed_for
 from .distributed import Update, amp, environment, launch, restore_rng, rng_state, seed_all
-from .scorers import Modality, SameSource, augment, balanced, pair_logits
+from .scorers import Modality, SameSource, augment, pair_logits, source_bce
 from .storage import directory, load, save, strip_module, write_json
 
 
@@ -63,7 +63,8 @@ def evaluate(net, pools, cfg, world):
     positive = 'B' if cfg.scorer == 'dt' else 'positive'
     pos = torch.tensor(total[positive])
     neg = torch.tensor([v for k in total if k != positive for v in total[k]])
-    metrics = dict(loss=float(.5*(F.softplus(-pos).mean()+F.softplus(neg).mean())),
+    coefficient = .5 if cfg.scorer == 'dt' else 1.
+    metrics = dict(loss=float(coefficient*(F.softplus(-pos).mean()+F.softplus(neg).mean())),
                    accuracy=float(.5*((pos >= 0).float().mean()+(neg < 0).float().mean())),
                    scores=describe(total))
     if cfg.scorer == 'dt':
@@ -108,7 +109,7 @@ def run(cfg, world, ck):
                 else:
                     negatives = torch.cat([batch[d+'_neg'] for d in 'AB']).to(world.device, non_blocking=True)
                     pos, neg = pair_logits(net, torch.cat([a, b]), negatives)
-            loss = balanced(pos, neg)
+            loss = source_bce(pos, neg) * (.5 if cfg.scorer == 'dt' else 1.)
             update.backward(loss.mean())
             if update.step():
                 totals[0] += loss.detach().sum()
