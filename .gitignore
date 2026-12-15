@@ -5,3 +5,17 @@ checkpoints/
 results/
 runs/
 .pytest_cache/
+/dataset/*
+!/dataset/.gitignore
+/tmp/
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.npz
+*.npy
+*.nii*
+.env*
+*.pem
+.venv/
+*.egg-info/
