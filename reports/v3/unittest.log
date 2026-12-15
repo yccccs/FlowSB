@@ -1,0 +1,65 @@
+test_best_uses_clipped_validation_score (test_evaluation.BestCheckpointTests) ... ok
+test_resume_resets_only_legacy_raw_score (test_evaluation.BestCheckpointTests) ... ok
+test_evaluation_aggregates_amplitude_and_preserves_raw_predictions (test_evaluation.EvaluationTests) ... ok
+test_metrics_use_clipped_float_prediction (test_evaluation.EvaluationTests) ... ok
+test_range_magnitude_and_in_range_zero (test_evaluation.EvaluationTests) ... ok
+test_corrected_endpoints_and_boundary (test_flowsb.BridgeTests) ... ok
+test_cross_loss_expectation_does_not_penalize_variance (test_flowsb.BridgeTests) ... ok
+test_endpoint_identity (test_flowsb.BridgeTests) ... ok
+test_final_variance_zero (test_flowsb.BridgeTests) ... ok
+test_gaussian_conditional_fields (test_flowsb.BridgeTests) ... ok
+test_grid_and_single_step (test_flowsb.BridgeTests) ... ok
+test_grid_symmetry_and_endpoint_density (test_flowsb.BridgeTests) ... ok
+test_transition_mean_and_variance_both_directions (test_flowsb.BridgeTests) ... ok
+test_all_losses_update_shared_generator (test_flowsb.ModelTests) ... ok
+test_batch_two_and_single_bridge_step (test_flowsb.ModelTests) ... ok
+test_checkpoint_replays_next_update (test_flowsb.ModelTests) ... ok
+test_checkpoint_version_and_inference_noise_head (test_flowsb.ModelTests) ... ok
+test_cycle_same_latent_and_gradients_through_both_calls (test_flowsb.ModelTests) ... ok
+test_deterministic_sampling_reuses_z (test_flowsb.ModelTests) ... ok
+test_each_loss_has_gradient_in_both_directions (test_flowsb.ModelTests) ... ok
+test_evaluation_restores_rng_and_training_mode (test_flowsb.ModelTests) ... ok
+test_fm_teacher_detached_and_same_latent (test_flowsb.ModelTests) ... ok
+test_internal_generation_losses_reach_noise_head (test_flowsb.ModelTests) ... ok
+test_interpolant_labels_and_both_student_gradients (test_flowsb.ModelTests) ... ok
+test_interpolant_uses_canonical_detached_pairs (test_flowsb.ModelTests) ... ok
+test_loader_resume_and_distinct_streams (test_flowsb.ModelTests) ... ok
+test_loss_weights_and_real_time_entropy_factor (test_flowsb.ModelTests) ... ok
+test_mind_constant_images_and_gradient (test_flowsb.ModelTests) ... ok
+test_noise_and_corrected_endpoint_gradients (test_flowsb.ModelTests) ... ok
+test_noise_independent_of_latent_and_feature_interface (test_flowsb.ModelTests) ... ok
+test_optional_nce_edge_and_core_ablation (test_flowsb.ModelTests) ... ok
+test_prefix_detached (test_flowsb.ModelTests) ... ok
+test_shape_unbounded_output_and_time_gradient (test_flowsb.ModelTests) ... ok
+test_logits_and_freezing (test_v3_data.Data) ... ok
+test_splits_shards_and_negatives (test_v3_data.Data) ... ok
+VJP + backward gradient max error 0.0 Adam max error 0.0
+synced G/D/E/DC, optimizer and FIFO, global overflow skip OK
+dt 1 0.7148 {'loss': 0.7145055532455444, 'accuracy': 0.5, 'scores': {'A': {'mean': -0.1980565885702769, 'std': 0.007402232205098685, 'n': 3, 'accuracy': 1.0}, 'B': {'mean': -0.2571890950202942, 'std': 0.004834678635247423, 'n': 3, 'accuracy': 0.0}}, 'gap': -0.059132516384124756}
+dc 1 1.41182 {'loss': 1.4080936908721924, 'accuracy': 0.5, 'scores': {'positive': {'mean': 0.29356351494789124, 'std': 0.012752662802835674, 'n': 6, 'accuracy': 1.0}, 'layer': {'mean': 0.294091855486234, 'std': 0.00843353587403555, 'n': 6, 'accuracy': 0.0}}}
+step 1 k 1 G updates 1 images/s 36.8
+test_two_ranks (test_v3_distributed.Distributed) ... ok
+test_critic_and_auxiliary (test_v3_gradients.Gradients) ... ok
+test_cycle_independent (test_v3_gradients.Gradients) ... ok
+test_freeze_then_adapt_and_invalid_negative (test_v3_gradients.Gradients) ... ok
+test_mirror_accumulation (test_v3_gradients.Gradients) ... ok
+test_optional_branches (test_v3_gradients.Gradients) ... ok
+test_requires_pretraining (test_v3_gradients.Gradients) ... ok
+test_routes_internal_and_boundary (test_v3_gradients.Gradients) ... ok
+test_sb_coefficients_and_local_logsumexp (test_v3_gradients.Gradients) ... ok
+test_two_sided_scaling_and_progress_sign (test_v3_gradients.Gradients) ... ok
+test_detached_history_and_replay (test_v3_math.Math) ... ok
+test_grid_and_compensation (test_v3_math.Math) ... ok
+test_mmd_only_current (test_v3_math.Math) ... ok
+test_queue_transaction (test_v3_math.Math) ... ok
+test_spatial_posterior (test_v3_math.Math) ... ok
+test_end_to_end_resume (test_v3_runtime.Runtime) ... ok
+test_patient_weights_and_inf (test_v3_runtime.Runtime) ... ok
+test_saved_states (test_v3_runtime.Runtime) ... ok
+test_full_size_latent_and_no_extra_final_call (test_v3_stages.Stages) ... ok
+test_progressive_ablations (test_v3_stages.Stages) ... ok
+
+----------------------------------------------------------------------
+Ran 55 tests in 16.883s
+
+OK

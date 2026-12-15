@@ -1,5 +1,14 @@
 # FlowSB 项目记忆
 
+## 2026-12-16 · FlowSB V3
+
+- 当前分支 `codex/flowsb-v3` 从本地 V2 的 `11c58708` 建立。远端 V2 另有 AutoDL 历史，未改动。用户本次指定 V3 采用两个独立时间条件随机端点 G，覆盖下方和旧 AGENTS 中的共享速度场约定。无多模型工厂。
+- V3 运行 `python -m flowsb.pretrain dt`、`python -m flowsb.pretrain dc`、`python -m flowsb.train`、`python -m flowsb.test`。数据用带患者、域、切片位置的独立清单。配准目标仅用于验证测试。根目录 train.py、test.py 和 README_V2.md 属于旧版本。
+- 验收代码 `7cfd2dab`，55 项测试通过。单卡 RTX 4050 小网络 FP32 按批次恢复与连续运行一致，CPU 两进程 Gloo 通过。FP16 有溢出跳步，多 GPU/NCCL、V100 和正式训练未验证。
+- 判别器 128 像素短试训结果在 checkpoints/flowsb_v3_pilot_1216 和 results/flowsb_v3_pilot_1216。仅限同模态构造，DC 对 3 像素平移非常敏感。验收与风险见 reports/V3_VERIFICATION.md。未正式训练 V3。这些历史命令不自动授权后续训练。
+
+## 历史记录
+
 快照日期：2026-10-18。以当前代码、日志和用户最新要求为准。
 
 ## 验证指标与越界监测更新（2026-10-23）
