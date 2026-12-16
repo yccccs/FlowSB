@@ -10,7 +10,7 @@ from torch.nn import functional as F
 
 from util.runtime import append_json
 from .config import parse
-from .data import Catalog, Streams, loader, seed_for
+from .data import NEGATIVE_KINDS, Catalog, Streams, loader, seed_for
 from .distributed import Update, amp, environment, launch, restore_rng, rng_state, seed_all
 from .scorers import Modality, SameSource, augment, pair_logits, source_bce
 from .storage import directory, load, save, strip_module, write_json
@@ -98,8 +98,9 @@ def run(cfg, world, ck):
     world.sync(net)
     for epoch in range(ck['epoch']+1 if ck else 1, cfg.epochs+1):
         start = time.perf_counter()
-        dataset = Streams(pools, cfg, epoch, pairs=cfg.scorer == 'dc')
+        dataset = Streams(pools, cfg, epoch, pairs=cfg.scorer == 'dc', adjacent=not cfg.no_adjacent)
         totals = torch.zeros(3, device=world.device)
+        by_kind = torch.zeros(len(NEGATIVE_KINDS), 2, device=world.device)
         for batch in loader(dataset, world):
             a, b = [batch[d].to(world.device, non_blocking=True) for d in 'AB']
             update.clear()
@@ -115,6 +116,12 @@ def run(cfg, world, ck):
                 totals[0] += loss.detach().sum()
                 totals[1] += .5*((pos >= 0).sum()+(neg < 0).sum())
                 totals[2] += len(pos)
+                if cfg.scorer == 'dc':
+                    kinds = batch['A_kind'] + batch['B_kind']
+                    mask = torch.tensor([[v == k for v in kinds] for k in NEGATIVE_KINDS],
+                                        device=world.device)
+                    by_kind[:, 0] += mask.sum(1)
+                    by_kind[:, 1] += (mask & (neg < 0)).sum(1)
         loss, correct, count = world.sum(totals).tolist()
         if not count:
             raise FloatingPointError('All pretraining updates failed')
@@ -123,6 +130,10 @@ def run(cfg, world, ck):
         record = dict(epoch=epoch, train_loss=loss/count, train_accuracy=correct/count,
                       holdout=metrics, seconds=time.perf_counter()-start, updates=update.steps,
                       skips=update.skips, global_batch=cfg.batch_size*world.size)
+        if cfg.scorer == 'dc':
+            record['train_negatives'] = {
+                k: dict(n=int(n), accuracy=correct/n) for k, (n, correct)
+                in zip(NEGATIVE_KINDS, world.sum(by_kind).tolist()) if n}
         if not world.rank:
             append_json(out/'train.jsonl', record)
             print(cfg.scorer, epoch, round(loss/count, 5), metrics, flush=True)

@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import random
+from bisect import bisect_left
 from collections import defaultdict
 from pathlib import Path
 from typing import NamedTuple
@@ -38,63 +39,108 @@ class Slice(NamedTuple):
 class Catalog:
     def __init__(self, root):
         root = Path(root)
-        manifest = root / 'manifest.csv'
-        self.digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        manifest = root.with_name(root.name + '.slices.csv')
+        if not manifest.exists():
+            manifest = root / 'manifest.csv'
+        if not manifest.exists():
+            raise FileNotFoundError(f'Index registered PNGs with python -m flowsb.index_ixi first: {root}')
+        # The training population and negative sampler changed after v3.0.0.
+        self.digest = hashlib.sha256(b'registered-v1\0' + manifest.read_bytes()).hexdigest()
         self.groups = defaultdict(list)
         patients, seen, files = {}, set(), set()
         with manifest.open(encoding='utf-8-sig', newline='') as stream:
-            for row in csv.DictReader(stream):
-                phase, domain, name = row['split'], row['domain'], row['file']
-                if phase not in ('train', 'val', 'test') or domain not in ('A', 'B') or Path(name).name != name:
-                    raise ValueError('Invalid split/domain/filename in manifest')
-                s = Slice(root / (phase+domain) / name, row['subject'], row['axis'], int(row['position']))
-                if not s.subject or not s.axis or patients.setdefault(s.subject, phase) != phase:
+            reader = csv.DictReader(stream)
+            append = 'source_slice_index' in reader.fieldnames
+            if not append and 'domain' not in reader.fieldnames:
+                raise ValueError('Use flowsb.index_ixi for exact metadata, not estimated stack positions')
+            for row in reader:
+                phase, name = row['split'], row['file']
+                if phase not in ('train', 'val', 'test') or Path(name).name != name:
+                    raise ValueError('Invalid split or filename in manifest')
+                subject, axis = row['subject'], row['axis']
+                if not subject or not axis or patients.setdefault(subject, phase) != phase:
                     raise ValueError('Missing metadata or patient leakage across splits')
-                key = (domain, s.identity)
-                if key in seen or s.path in files:
-                    raise ValueError('Duplicate patient slice or file in manifest')
-                seen.add(key)
-                files.add(s.path)
-                self.groups[phase, domain].append(s)
+                position = int(row['source_slice_index' if append else 'position'])
+                # APPEND lists both registered exports on one row. Only domain-local IDs
+                # enter the sampler. No cross-modal lookup is used to draw an example.
+                for domain in ('AB' if append else [row['domain']]):
+                    if domain not in ('A', 'B'):
+                        raise ValueError('Invalid domain')
+                    s = Slice(root / (phase+domain) / name, subject, axis, position)
+                    key = (domain, s.identity)
+                    if key in seen or s.path in files:
+                        raise ValueError('Duplicate patient slice or file in manifest')
+                    seen.add(key)
+                    files.add(s.path)
+                    self.groups[phase, domain].append(s)
 
     def pools(self, subset='train', fraction=.2, seed=0):
+        if subset == 'train':
+            return {d: self.groups['train', d] for d in 'AB'}
         subjects = sorted({s.subject for d in 'AB' for s in self.groups['train', d]})
         held = set(random.Random(seed).sample(subjects, round(len(subjects)*fraction)))
-        groups = {d: [s for s in self.groups['train', d] if subset == 'train' or
-                      (s.subject in held) == (subset == 'holdout')] for d in 'AB'}
+        groups = {d: [s for s in self.groups['train', d]
+                      if (s.subject in held) == (subset == 'holdout')] for d in 'AB'}
         if not all(groups.values()):
             raise ValueError('Both domains need patients in the requested subset')
         return groups
 
 
+NEGATIVE_KINDS = ('adjacent', 'layer', 'patient')
+
+
 class Negatives:
-    """Nearest available position in a different patient, or another layer of this patient."""
-    def __init__(self, rows):
+    """One negative per anchor, uniform over the available same-domain categories."""
+    def __init__(self, rows, adjacent=True):
+        self.adjacent = adjacent
         self.by_patient = defaultdict(list)
         self.by_axis = defaultdict(set)
         for row in rows:
             self.by_patient[row.axis, row.subject].append(row)
             self.by_axis[row.axis].add(row.subject)
         self.by_axis = {a: sorted(p) for a, p in self.by_axis.items()}
+        self.positions = {}
+        for key, stack in self.by_patient.items():
+            stack.sort(key=lambda s: s.position)
+            self.positions[key] = [s.position for s in stack]
 
     def choose(self, x, rng):
-        own = self.by_patient[x.axis, x.subject]
+        key = x.axis, x.subject
+        own, positions = self.by_patient[key], self.positions[key]
         patients = self.by_axis[x.axis]
-        if len(own) > 1 and (len(patients) == 1 or rng.random() < .5):
-            return rng.choice([s for s in own if s != x]), 'layer'
-        if len(patients) < 2:
+        i = bisect_left(positions, x.position)
+        # Only a difference of one in the source volume is an adjacent slice.
+        lo = i - int(i > 0 and positions[i-1] == x.position-1)
+        hi = i + 1 + int(i+1 < len(own) and positions[i+1] == x.position+1)
+        choices = []
+        if self.adjacent and hi-lo > 1:
+            choices.append('adjacent')
+        if len(own) > hi-lo:
+            choices.append('layer')
+        if len(patients) > 1:
+            choices.append('patient')
+        if not choices:
             raise ValueError('No verified within-domain negative for this plane')
+        kind = rng.choice(choices)
+        if kind == 'adjacent':
+            return rng.choice(own[lo:i] + own[i+1:hi]), kind
+        if kind == 'layer':
+            j = rng.randrange(len(own)-(hi-lo))
+            return own[j if j < lo else j+hi-lo], kind
         p = rng.choice(patients)
         while p == x.subject:
             p = rng.choice(patients)
-        return min(self.by_patient[x.axis, p], key=lambda s: abs(s.position-x.position)), 'patient'
+        stack = self.by_patient[x.axis, p]
+        j = bisect_left(self.positions[x.axis, p], x.position)
+        return min(stack[max(0,j-1):j+1], key=lambda s: abs(s.position-x.position)), kind
 
 
 class Streams(Dataset):
-    def __init__(self, pools, cfg, epoch, auxiliary=False, pairs=False, flip=False, evaluation=False):
+    def __init__(self, pools, cfg, epoch, auxiliary=False, pairs=False, flip=False, evaluation=False,
+                 adjacent=True):
         self.cfg, self.epoch, self.pools = cfg, epoch, pools
         self.flip, self.auxiliary, self.evaluation = flip, auxiliary, evaluation
-        self.negatives = {d: Negatives(rows) for d, rows in pools.items()} if pairs else {}
+        self.negatives = {d: Negatives(rows, adjacent) for d, rows in pools.items()} if pairs else {}
         self.order = {}
         for d, rows in pools.items():
             for stream in range(1+int(auxiliary)):

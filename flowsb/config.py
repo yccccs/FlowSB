@@ -7,7 +7,7 @@ def parse(task, args=None):
                                 formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     add = p.add_argument
     add('--device', choices=['cuda', 'cpu'], default='cuda')
-    add('--dataroot', default='dataset/ixi_v3')
+    add('--dataroot', default='dataset/IXI_APPEND')
     add('--name', default='flowsb_v3')
     add('--seed', type=int, default=0)
     add('--batch_size', type=int, default=1, help='per rank')
@@ -27,6 +27,8 @@ def parse(task, args=None):
         add('--depth', type=int, default=4)
         add('--holdout', type=float, default=.2)
         add('--split_seed', type=int, default=0)
+        add('--no_adjacent', action='store_true',
+            help='DC ablation only. Exclude adjacent negatives during fitting, keep the same evaluation.')
     else:
         add('--eval_seeds', type=int, nargs='+', default=[0])
         add('--no_save_states', action='store_true')

@@ -45,7 +45,7 @@ class Data(unittest.TestCase):
             data = Streams(group, cfg, 1, True, True)
             orders = list(data.order.values())
             self.assertEqual(len(set(map(tuple, orders))), 4)
-            self.assertEqual({data[i]['A_kind'] for i in range(len(data))}, {'patient','layer'})
+            self.assertEqual({data[i]['A_kind'] for i in range(len(data))}, {'adjacent','patient','layer'})
             shards = [list(loader(data, World('cpu', i, 2)).sampler) for i in range(2)]
             self.assertFalse(set(shards[0]) & set(shards[1]))
             self.assertEqual(len(shards[0]),len(shards[1]))

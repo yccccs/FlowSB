@@ -127,15 +127,15 @@ def full_run(world, root):
         config = parse('pretrain',[kind,*args,'--width','4','--depth','2','--epochs','1'])
         pretrain(config,world,None)
     cfg = tiny([*args,'--dt_pretrain_checkpoint',str(out/'dt/latest.pt'),
-               '--dc_pretrain_checkpoint',str(out/'dc/latest.pt'),'--max_steps','4',
+               '--dc_pretrain_checkpoint',str(out/'dc/latest.pt'),'--max_steps','5',
                '--val_freq','3','--save_freq','3'])
     train(cfg,world)
     with (out/'train.jsonl').open() as f:
         records = [json.loads(line) for line in f]
-    assert len(records)==4 and records[-1]['G/updates']==4 and records[-1]['dc/updates']==1
+    assert len(records)==5 and records[-1]['G/updates']==5 and records[-1]['dc/updates']==1
     with (out/'validation.jsonl').open() as f:
         last = json.loads(f.readlines()[-1])
-    assert last['metrics']['BtoA']['0']['slices']==3 and last['dc_holdout']
+    assert last['metrics']['BtoA']['0']['slices']==3 and last['dc_train_probe']
 
 
 def worker(rank,root):

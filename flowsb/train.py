@@ -73,31 +73,17 @@ def summary(shards, batch):
     return row
 
 
-def partition(catalog, metadata):
-    """Reserve every scorer's internal holdout throughout joint training."""
-    reserved = set()
-    probe = None
-    for name, entry in metadata.items():
-        opt = entry['options']
-        held = catalog.pools('holdout', opt['holdout'], opt['split_seed'])
-        reserved.update(s.subject for rows in held.values() for s in rows)
-        if name == 'dc':
-            probe = held
-    fit = {d: [s for s in rows if s.subject not in reserved] for d,rows in catalog.pools().items()}
-    return fit, probe
-
-
 @torch.no_grad()
-def probe_dc(model, held):
-    """Rank-zero, fixed internal transition. No paired references, queues or update calls."""
+def probe_dc(model, pools):
+    """Rank-zero fixed training probe. No paired references, queues or update calls."""
     cfg = model.cfg
-    if not held or not cfg.dc_probe_samples:
+    if 'dc' not in model.nets or not cfg.dc_probe_samples:
         return {}
     local = World(model.world.device)
     state = rng_state(local.device)
     try:
         seed_all(cfg.seed)
-        dataset = Streams(held,cfg,0,auxiliary=True,pairs=True)
+        dataset = Streams(pools,cfg,0,auxiliary=True,pairs=True)
         count = min(len(dataset), cfg.dc_probe_samples)
         batch = next(iter(DataLoader(dataset,batch_size=count)))
         k = (cfg.num_timesteps-2)//2
@@ -115,7 +101,7 @@ def train(cfg, world, ck=None):
     catalog = Catalog(cfg.dataroot)
     world.agree(catalog.digest)
     model = FlowSB(cfg, world, catalog.digest, ck['pretraining'] if ck else None)
-    pools, held = partition(catalog, model.pretraining)
+    pools = catalog.pools()
     length = min(map(len, pools.values())) // (world.size*cfg.batch_size)
     epoch0, cursor, step, best = 1, 0, 0, -math.inf
     schedule = {k: (max(0, cfg.epochs-(cfg.dc_freeze_epochs if k=='dc' else 0))*length,
@@ -171,7 +157,7 @@ def train(cfg, world, ck=None):
                     values = [r[str(cfg.eval_seeds[0])]['slice_mean'] for r in results.values()]
                     score = sum(v['PSNR']+20*v['SSIM'] for v in values)/2
                     append_json(out/'validation.jsonl', serial(dict(step=step, epoch=epoch, score=score,
-                                metrics=results, dc_holdout=probe_dc(model,held),
+                                metrics=results, dc_train_probe=probe_dc(model,pools),
                                 seconds=time.perf_counter()-started, metric_prediction_range=[-1,1])))
                 score = world.gather(score)[0]
                 improved = score > best
