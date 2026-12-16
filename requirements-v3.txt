@@ -3,6 +3,6 @@ numpy>=1.24,<2
 scipy>=1.10
 scikit-image>=0.21
 Pillow>=10
-# IXI native-volume export and local diagnostics
+# Optional offline metadata recovery and local diagnostics
 nibabel>=5.2
 matplotlib>=3.7

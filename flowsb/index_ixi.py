@@ -60,6 +60,8 @@ def index(root, registered=None, indexed=None, workers=4):
                 for r in source:
                     if r['split'] + r['domain'] == folder:
                         key = png_hash(indexed / folder / r['file'])
+                        if key in lookup:
+                            raise ValueError(f'Ambiguous indexed slice in {folder}')
                         lookup[key] = (r['subject'], r['axis'], r['position'])
             files = sorted((root / folder).glob('*.png'))
             if not files:

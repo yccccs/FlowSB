@@ -1,4 +1,5 @@
 import csv
+import random
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,8 +9,10 @@ import torch
 from PIL import Image
 
 from flowsb.config import parse
-from flowsb.data import Catalog, Evaluation, Streams, loader
+from flowsb.data import Catalog, Evaluation, Negatives, Slice, Streams, loader
 from flowsb.distributed import World
+from flowsb.index_ixi import index
+from flowsb.pilot import adjacent_pairs
 from flowsb.scorers import SameSource, Modality, pair_logits
 
 
@@ -33,6 +36,91 @@ def fixture(root, patients=6):
 class Data(unittest.TestCase):
     def setUp(self):
         torch.set_num_threads(1)
+
+    def test_registered_append_and_original_population(self):
+        self.assertEqual(parse('pretrain', ['dt']).dataroot, 'dataset/IXI_APPEND')
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            fixture(root)
+            with (root/'manifest.csv').open('w', newline='') as stream:
+                w = csv.writer(stream)
+                w.writerow(['split','file','subject','axis','source_slice_index'])
+                for i in range(6):
+                    for j, z in enumerate([81,83,84]):
+                        w.writerow(['train',f'{i}-{j}.png',f'P{i}','z',z])
+                w.writerow(['val','0-0.png','V','x',41])
+            c = Catalog(root)
+            self.assertEqual([len(pool) for pool in c.pools().values()], [18,18])
+            self.assertEqual([len(pool) for pool in c.pools('fit').values()], [15,15])
+            self.assertEqual(c.pools()['B'][2].identity, ('P0','z',84))
+            x = Evaluation(c,'val',32)[0]
+            self.assertEqual(x['position'], 41)
+            self.assertTrue(torch.all(x['B'] > x['A']))
+            with (root/'manifest.csv').open('a') as stream:
+                stream.write('test,other.png,P0,y,5\n')
+            with self.assertRaisesRegex(ValueError, 'leakage'):
+                Catalog(root)
+
+    def test_index_for_shuffled_png_and_estimated_easy_metadata(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)/'IXI_easy'
+            root.mkdir()
+            (root/'manifest.csv').write_text('split,file,subject_stack,t1_slice_in_stack\n')
+            with self.assertRaisesRegex(ValueError, 'estimated'):
+                Catalog(root)
+            (root.parent/'IXI_easy.slices.csv').write_text(
+                'split,domain,file,subject,axis,position\n'
+                'train,A,000000.png,P,z,131\ntrain,B,000005.png,Q,z,138\n')
+            a, b = Catalog(root).pools().values()
+            self.assertEqual(a[0].path, root/'trainA/000000.png')
+            self.assertEqual(b[0].identity, ('Q','z',138))
+
+    def test_adjacent_in_source_coordinates_and_control(self):
+        rows = [Slice(Path(str(i)), patient, axis, z)
+                for i, (patient, axis, z) in enumerate([
+                    ('P','z',7), ('P','z',14), ('P','z',6), ('P','z',9),
+                    ('P','z',8), ('P','x',8), ('Q','z',34), ('Q','z',5)])]
+        rng = random.Random(0)
+        for adjacent in [True, False]:
+            sampler = Negatives(rows, adjacent)
+            drawn = {sampler.choose(rows[0], rng) for _ in range(200)}
+            expected = {(rows[1],'layer'), (rows[3],'layer'), (rows[7],'patient')}
+            if adjacent:
+                expected.update({(rows[2],'adjacent'), (rows[4],'adjacent')})
+            self.assertEqual(drawn, expected)
+        # A missing source slice cannot turn two consecutive files into neighbors.
+        self.assertEqual(Negatives(rows[:2]).choose(rows[0], rng)[1], 'layer')
+        with self.assertRaises(ValueError):
+            Negatives([rows[0],rows[5]]).choose(rows[0],rng)
+        stack = [dict(source_slice_index=z) for z in [3,6,1,7,2,15]]
+        self.assertEqual([s['source_slice_index'] for s in adjacent_pairs(stack,2)], [1,2,6,7])
+
+    def test_subset_index_never_crosses_domains_or_splits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)/'IXI_png'
+            base.mkdir()
+            fixture(base)
+            (base.parent/'IXI_png.slices.csv').write_bytes((base/'manifest.csv').read_bytes())
+            for case in ('valid', 'wrong_domain', 'wrong_split'):
+                root = base.parent/case
+                for split in ('train','val','test'):
+                    for d in 'AB':
+                        target = root/(split+d)
+                        target.mkdir(parents=True)
+                        src = base/(split+d)/'0-1.png'
+                        if split+d == 'valA':
+                            if case == 'wrong_domain':
+                                src = base/'valB/0-1.png'
+                            if case == 'wrong_split':
+                                src = base/'trainA/3-1.png'
+                        (target/'000007.png').write_bytes(src.read_bytes())
+                if case == 'valid':
+                    index(root, indexed=base)
+                    self.assertEqual(Catalog(root).pools()['A'][0].identity, ('train0','z',1))
+                else:
+                    with self.assertRaisesRegex(ValueError, 'exact match'):
+                        index(root, indexed=base)
+                    self.assertFalse((root.parent/(case+'.slices.csv')).exists())
 
     def test_splits_shards_and_negatives(self):
         with tempfile.TemporaryDirectory() as root:
