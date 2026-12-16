@@ -1,0 +1,244 @@
+{
+  "IXI_APPEND": {
+    "manifest": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+    "groups": {
+      "trainA": {
+        "patients": 403,
+        "slices": 100000,
+        "adjacent_pairs": 71186
+      },
+      "trainB": {
+        "patients": 403,
+        "slices": 100000,
+        "adjacent_pairs": 71186
+      },
+      "valA": {
+        "patients": 84,
+        "slices": 20845,
+        "adjacent_pairs": 14926
+      },
+      "valB": {
+        "patients": 84,
+        "slices": 20845,
+        "adjacent_pairs": 14926
+      },
+      "testA": {
+        "patients": 85,
+        "slices": 21090,
+        "adjacent_pairs": 15040
+      },
+      "testB": {
+        "patients": 85,
+        "slices": 21090,
+        "adjacent_pairs": 15040
+      }
+    },
+    "holdout": {
+      "A": [
+        20103,
+        81
+      ],
+      "B": [
+        20103,
+        81
+      ]
+    },
+    "two_rank_per_rank": 50000,
+    "val_matches": [
+      20845,
+      20845
+    ],
+    "test_matches": [
+      21090,
+      21090
+    ]
+  },
+  "IXI_png": {
+    "manifest": "c8bf57724570b0293b330766fd962f4621d030a9e6f6b0ee6972e37c84b9bb18",
+    "groups": {
+      "trainA": {
+        "patients": 403,
+        "slices": 10075,
+        "adjacent_pairs": 9672
+      },
+      "trainB": {
+        "patients": 403,
+        "slices": 10075,
+        "adjacent_pairs": 9672
+      },
+      "valA": {
+        "patients": 86,
+        "slices": 2150,
+        "adjacent_pairs": 2064
+      },
+      "valB": {
+        "patients": 86,
+        "slices": 2150,
+        "adjacent_pairs": 2064
+      },
+      "testA": {
+        "patients": 87,
+        "slices": 2175,
+        "adjacent_pairs": 2088
+      },
+      "testB": {
+        "patients": 87,
+        "slices": 2175,
+        "adjacent_pairs": 2088
+      }
+    },
+    "holdout": {
+      "A": [
+        2025,
+        81
+      ],
+      "B": [
+        2025,
+        81
+      ]
+    },
+    "two_rank_per_rank": 5036,
+    "val_matches": [
+      2150,
+      2150
+    ],
+    "test_matches": [
+      2175,
+      2175
+    ]
+  },
+  "IXI_png_cut": {
+    "manifest": "107a6e295485b98719238824f675c82b2b5a540a509160ac6de20fc8099e178b",
+    "groups": {
+      "trainA": {
+        "patients": 48,
+        "slices": 1000,
+        "adjacent_pairs": 862
+      },
+      "trainB": {
+        "patients": 48,
+        "slices": 1000,
+        "adjacent_pairs": 870
+      },
+      "valA": {
+        "patients": 8,
+        "slices": 200,
+        "adjacent_pairs": 192
+      },
+      "valB": {
+        "patients": 8,
+        "slices": 200,
+        "adjacent_pairs": 192
+      },
+      "testA": {
+        "patients": 8,
+        "slices": 200,
+        "adjacent_pairs": 192
+      },
+      "testB": {
+        "patients": 8,
+        "slices": 200,
+        "adjacent_pairs": 192
+      }
+    },
+    "holdout": {
+      "A": [
+        239,
+        10
+      ],
+      "B": [
+        240,
+        10
+      ]
+    },
+    "two_rank_per_rank": 500,
+    "val_matches": [
+      200,
+      200
+    ],
+    "test_matches": [
+      200,
+      200
+    ]
+  },
+  "IXI_easy": {
+    "manifest": "8e4006ff499ed7d5f6e3f15649a097f9753697dec76bb1883935759608339430",
+    "groups": {
+      "trainA": {
+        "patients": 200,
+        "slices": 1000,
+        "adjacent_pairs": 800
+      },
+      "trainB": {
+        "patients": 200,
+        "slices": 1000,
+        "adjacent_pairs": 800
+      },
+      "valA": {
+        "patients": 40,
+        "slices": 200,
+        "adjacent_pairs": 160
+      },
+      "valB": {
+        "patients": 40,
+        "slices": 200,
+        "adjacent_pairs": 160
+      },
+      "testA": {
+        "patients": 40,
+        "slices": 200,
+        "adjacent_pairs": 160
+      },
+      "testB": {
+        "patients": 40,
+        "slices": 200,
+        "adjacent_pairs": 160
+      }
+    },
+    "holdout": {
+      "A": [
+        200,
+        40
+      ],
+      "B": [
+        200,
+        40
+      ]
+    },
+    "two_rank_per_rank": 500,
+    "val_matches": [
+      200,
+      200
+    ],
+    "test_matches": [
+      200,
+      200
+    ]
+  },
+  "ixi_append_pilot_1216": {
+    "manifest": "4e471a9daa080ecaf78f17ffef072584cd3d3dd7e93ed82acc825922d49f7168",
+    "groups": {
+      "trainA": {
+        "patients": 40,
+        "slices": 480,
+        "adjacent_pairs": 240
+      },
+      "trainB": {
+        "patients": 40,
+        "slices": 480,
+        "adjacent_pairs": 240
+      }
+    },
+    "holdout": {
+      "A": [
+        108,
+        9
+      ],
+      "B": [
+        84,
+        7
+      ]
+    },
+    "two_rank_per_rank": 240
+  }
+}

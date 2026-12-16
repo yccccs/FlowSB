@@ -1,6 +1,12 @@
 # FlowSB 项目记忆
 
-## 2026-12-16 · FlowSB V3
+## 2026-12-16 · V3 配准 PNG 修订
+
+- 当前使用 `codex/flowsb-v3` 的 `flowsb-v3.0.1`。保留用户预配准、预处理与原患者划分。默认直接读取 IXI_APPEND，NORMAL、CUT、EASY 用同级 `.slices.csv` 恢复精确层号。本机索引包在 `dataset/flowsb_v3_ixi_indices.zip`。原始体导出试验仅保留作历史记录。
+- 训练域独立洗牌，保留四路流与多卡分片。预训练仅从 train 留出患者，正式训练恢复完整 train。DC 同模态同患者原始层差 1 为单独负例，保留独立高斯噪声。不得使用跨模态配对作为监督。
+- 59 项测试通过。256 像素短测中相邻负例提高了层间区分，DC 单侧横移 1 像素接受 0/192，同移 192/192。仅为同域试验，未正式训练。复现命令与局限见 [配准复测](reports/V3_REGISTERED.md)。旧实验及本文命令不自动授权训练。
+
+## 2026-12-16 · FlowSB V3 初版历史
 
 - 当前分支 `codex/flowsb-v3` 从本地 V2 的 `11c58708` 建立。远端 V2 另有 AutoDL 历史，未改动。用户本次指定 V3 采用两个独立时间条件随机端点 G，覆盖下方和旧 AGENTS 中的共享速度场约定。无多模型工厂。
 - V3 运行 `python -m flowsb.pretrain dt`、`python -m flowsb.pretrain dc`、`python -m flowsb.train`、`python -m flowsb.test`。数据用带患者、域、切片位置的独立清单。配准目标仅用于验证测试。根目录 train.py、test.py 和 README_V2.md 属于旧版本。
