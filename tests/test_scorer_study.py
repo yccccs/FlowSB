@@ -7,6 +7,7 @@ import torch
 from torch.nn import functional as F
 
 from experiments.scorer_eval import binary, comparisons
+from experiments.scorer_report import aggregate, cutpoint
 from experiments.scorer_study import Policy, cohorts, dc_logits, epoch_indices, translate
 from flowsb.config import parse
 from flowsb.data import Slice, Streams, seed_for
@@ -50,7 +51,8 @@ class Study(unittest.TestCase):
                 other, _ = original.negatives[d].choose(rows[d][ix],rng)
                 self.assertEqual(samples[neg[j][i]],other)
         self.assertGreater(kinds['adjacent'],0)
-        self.assertEqual(epoch_indices(rows,cfg,1,Policy(keep_adjacent=0))[2]['adjacent'],0)
+        self.assertEqual(epoch_indices(rows,cfg,1,Policy(adjacent_rate=0))[2]['adjacent'],0)
+        self.assertEqual(epoch_indices(rows,cfg,1,Policy(adjacent_rate=1))[2]['adjacent'],120)
 
     def test_reflection_and_matched_geometry(self):
         x = torch.arange(72.).reshape(2,1,6,6)
@@ -77,3 +79,12 @@ class Study(unittest.TestCase):
         result = binary(np.array([0.,1.]), np.array([-1.,0.]))
         self.assertEqual(result['auc'],.875)
         self.assertEqual(result['ba'],.75)
+
+    def test_operating_point_and_patient_resampling(self):
+        pos, neg = np.array([3.,4.]), np.array([1.,2.])
+        t = cutpoint(pos,neg)
+        self.assertTrue((pos>=t).all() and (neg<t).all())
+        refs = [dict(rate=np.arange(6)/10 + seed/10) for seed in range(3)]
+        arms = [dict(rate=item['rate']+.1) for item in refs]
+        interval = aggregate({'base':refs, 'trial':arms})['trial_minus_base']['rate']
+        np.testing.assert_allclose(interval, [.1,.1,.1])

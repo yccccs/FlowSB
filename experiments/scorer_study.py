@@ -20,15 +20,20 @@ from flowsb.storage import commit, write_json
 
 class Policy(NamedTuple):
     radius: int = 0
-    keep_adjacent: float = 1.
+    adjacent_rate: float = 1/3
     style: str = 'base'
+    shift_probability: float = 2/3
 
 
 POLICIES = {
-    'dc': {'base': Policy(), 'no_adj': Policy(keep_adjacent=0),
+    'dc': {'base': Policy(), 'no_adj': Policy(adjacent_rate=0),
            'noise08': Policy(style='noise08'), 'j1': Policy(1), 'j2': Policy(2),
-           'j2_low': Policy(2, .25), 'j2_noise': Policy(2, style='variable'),
-           'j2_rich': Policy(2, style='rich')},
+           'j2_low': Policy(2, 1/12), 'j2_noise': Policy(2, style='variable'),
+           'j2_rich': Policy(2, style='rich'),
+           'j1_hard': Policy(1, .75), 'j2_hard': Policy(2, .75),
+           'noise10': Policy(style='noise10'), 'j1_sparse_hard': Policy(1,.75,shift_probability=.25),
+           'j1_rare': Policy(1, shift_probability=.25),
+           'j2_rare': Policy(2, shift_probability=.25)},
     'dt': {'plain': Policy(style='plain'), 'base': Policy(),
            'variable': Policy(style='variable'), 'matched': Policy(style='matched'),
            'rich': Policy(style='rich')}
@@ -95,20 +100,21 @@ def translate(x, offsets):
     return x.flatten(2).gather(2, idx.flatten(1)[:,None]).view_as(x)
 
 
-def jitter_offsets(n, radius, device, rng):
-    # Keep one third exactly aligned. Other offsets cover the nonzero integer square.
+def jitter_offsets(n, radius, device, rng, probability):
+    # Retain a fraction exactly aligned. Otherwise draw on the nonzero integer square.
     side = 2*radius+1
     ids = torch.randint(side**2-1, (n,), device=device, generator=rng)
     ids += (ids >= side**2//2).long()
     xy = torch.stack([ids % side, torch.div(ids, side, rounding_mode='trunc')], 1) - radius
-    return xy * (torch.rand((n,1), device=device, generator=rng) >= 1/3)
+    return xy * (torch.rand((n,1), device=device, generator=rng) >= 1-probability)
 
 
 def view(x, style, rng):
     if style == 'plain':
         return x
-    if style in ('base', 'noise08'):
-        return augment(x, noise=.04 if style == 'base' else .08)
+    fixed = {'base': .04, 'noise08': .08, 'noise10': .10}
+    if style in fixed:
+        return augment(x, noise=fixed[style])
     shape = (len(x),1,1,1)
     if style == 'rich':
         # Smooth multiplicative bias on [0,1] and occasional low-pass filtering.
@@ -126,7 +132,7 @@ def view(x, style, rng):
 def dc_logits(net, x, negative, policy, rng, spatial_rng):
     a, p, n = [view(v, policy.style, rng) for v in (x,x,negative)]
     if policy.radius:
-        offsets = jitter_offsets(len(x), policy.radius, x.device, spatial_rng)
+        offsets = jitter_offsets(len(x), policy.radius, x.device, spatial_rng, policy.shift_probability)
         p, n = translate(p, offsets), translate(n, offsets)
     return net(torch.cat([a,a]), torch.cat([p,n])).chunk(2)
 
@@ -148,8 +154,13 @@ def epoch_indices(rows, cfg, epoch, policy):
             rng = random.Random(seed_for(cfg.seed, epoch, d, i, 'view'))
             s = pool[index]
             y, kind = sampler.choose(s, rng)
-            if kind == 'adjacent' and rng.random() >= policy.keep_adjacent:
+            # All stacks here have all three classes. Preserve the original draw
+            # unless a change in the target probability requires replacement.
+            rate = policy.adjacent_rate
+            if kind == 'adjacent' and rng.random() >= 3*rate:
                 y, kind = nonadj.choose(s, rng)
+            elif kind != 'adjacent' and rate > 1/3 and rng.random() < (3*rate-1)/2:
+                y, kind = pool[index^1], 'adjacent'
             kinds[kind] += 1
             indices.append(ix[y])
         other.append(indices)
