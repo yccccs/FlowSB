@@ -1,0 +1,1304 @@
+{
+  "dc/base/0": [
+    {
+      "epoch": 1,
+      "loss": 0.5916174252827963,
+      "accuracy": 0.8802083333333334,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 6.955904399999994
+    },
+    {
+      "epoch": 2,
+      "loss": 0.2555931674109565,
+      "accuracy": 0.9600694444444444,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 6.9825891000000055
+    },
+    {
+      "epoch": 3,
+      "loss": 0.12043903933631049,
+      "accuracy": 0.9895833333333334,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 6.974311399999998
+    },
+    {
+      "epoch": 4,
+      "loss": 0.07271092467837864,
+      "accuracy": 0.9939236111111112,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 6.9637678999999935
+    }
+  ],
+  "dc/base/1": [
+    {
+      "epoch": 1,
+      "loss": 0.6660881572299533,
+      "accuracy": 0.8498263888888888,
+      "negatives": {
+        "patient": 180,
+        "adjacent": 199,
+        "layer": 197
+      },
+      "updates": 36,
+      "seconds": 14.275625300000002
+    },
+    {
+      "epoch": 2,
+      "loss": 0.3250478108723958,
+      "accuracy": 0.9348958333333334,
+      "negatives": {
+        "adjacent": 177,
+        "layer": 199,
+        "patient": 200
+      },
+      "updates": 72,
+      "seconds": 7.1620101
+    },
+    {
+      "epoch": 3,
+      "loss": 0.17513023482428658,
+      "accuracy": 0.9765625,
+      "negatives": {
+        "adjacent": 181,
+        "layer": 193,
+        "patient": 202
+      },
+      "updates": 108,
+      "seconds": 7.143515399999998
+    },
+    {
+      "epoch": 4,
+      "loss": 0.10813052124447292,
+      "accuracy": 0.9913194444444444,
+      "negatives": {
+        "adjacent": 183,
+        "patient": 197,
+        "layer": 196
+      },
+      "updates": 144,
+      "seconds": 7.132031000000005
+    }
+  ],
+  "dc/base/2": [
+    {
+      "epoch": 1,
+      "loss": 0.6869769626193576,
+      "accuracy": 0.8489583333333334,
+      "negatives": {
+        "layer": 162,
+        "patient": 203,
+        "adjacent": 211
+      },
+      "updates": 36,
+      "seconds": 7.174769700000013
+    },
+    {
+      "epoch": 2,
+      "loss": 0.25370057423909503,
+      "accuracy": 0.9722222222222222,
+      "negatives": {
+        "adjacent": 203,
+        "layer": 180,
+        "patient": 193
+      },
+      "updates": 72,
+      "seconds": 7.228196199999999
+    },
+    {
+      "epoch": 3,
+      "loss": 0.15704925855000815,
+      "accuracy": 0.9782986111111112,
+      "negatives": {
+        "adjacent": 176,
+        "layer": 191,
+        "patient": 209
+      },
+      "updates": 108,
+      "seconds": 7.301059699999996
+    },
+    {
+      "epoch": 4,
+      "loss": 0.10240211089452107,
+      "accuracy": 0.9895833333333334,
+      "negatives": {
+        "patient": 202,
+        "layer": 180,
+        "adjacent": 194
+      },
+      "updates": 144,
+      "seconds": 7.277220199999988
+    }
+  ],
+  "dc/j1/0": [
+    {
+      "epoch": 1,
+      "loss": 0.8005638122558594,
+      "accuracy": 0.8072916666666666,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.044763800000013
+    },
+    {
+      "epoch": 2,
+      "loss": 0.6722640461391873,
+      "accuracy": 0.8333333333333334,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.024699699999999
+    },
+    {
+      "epoch": 3,
+      "loss": 0.612128045823839,
+      "accuracy": 0.8645833333333334,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.001576599999993
+    },
+    {
+      "epoch": 4,
+      "loss": 0.563316716088189,
+      "accuracy": 0.8784722222222222,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 7.063665599999993
+    }
+  ],
+  "dc/j1_hard/0": [
+    {
+      "epoch": 1,
+      "loss": 1.133263799879286,
+      "accuracy": 0.6692708333333334,
+      "negatives": {
+        "patient": 75,
+        "adjacent": 427,
+        "layer": 74
+      },
+      "updates": 36,
+      "seconds": 7.132327500000001
+    },
+    {
+      "epoch": 2,
+      "loss": 0.9875278472900391,
+      "accuracy": 0.7239583333333334,
+      "negatives": {
+        "adjacent": 427,
+        "patient": 81,
+        "layer": 68
+      },
+      "updates": 72,
+      "seconds": 7.107992599999999
+    },
+    {
+      "epoch": 3,
+      "loss": 0.9165759616427951,
+      "accuracy": 0.7361111111111112,
+      "negatives": {
+        "adjacent": 438,
+        "patient": 72,
+        "layer": 66
+      },
+      "updates": 108,
+      "seconds": 7.064183500000002
+    },
+    {
+      "epoch": 4,
+      "loss": 0.80947478612264,
+      "accuracy": 0.7960069444444444,
+      "negatives": {
+        "adjacent": 434,
+        "layer": 68,
+        "patient": 74
+      },
+      "updates": 144,
+      "seconds": 7.087653400000001
+    }
+  ],
+  "dc/j1_rare/0": [
+    {
+      "epoch": 1,
+      "loss": 0.7301124996609158,
+      "accuracy": 0.8151041666666666,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.105492600000005
+    },
+    {
+      "epoch": 2,
+      "loss": 0.604505803849962,
+      "accuracy": 0.8385416666666666,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.112701999999999
+    },
+    {
+      "epoch": 3,
+      "loss": 0.5256567001342773,
+      "accuracy": 0.8619791666666666,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.133881700000003
+    },
+    {
+      "epoch": 4,
+      "loss": 0.5157620112101237,
+      "accuracy": 0.8654513888888888,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 7.095361600000004
+    }
+  ],
+  "dc/j1_sparse_hard/0": [
+    {
+      "epoch": 1,
+      "loss": 1.0172370274861653,
+      "accuracy": 0.734375,
+      "negatives": {
+        "patient": 75,
+        "adjacent": 427,
+        "layer": 74
+      },
+      "updates": 36,
+      "seconds": 7.1390863999999965
+    },
+    {
+      "epoch": 2,
+      "loss": 0.8337091869778104,
+      "accuracy": 0.7942708333333334,
+      "negatives": {
+        "adjacent": 427,
+        "patient": 81,
+        "layer": 68
+      },
+      "updates": 72,
+      "seconds": 7.195365299999992
+    },
+    {
+      "epoch": 3,
+      "loss": 0.7103645006815592,
+      "accuracy": 0.8637152777777778,
+      "negatives": {
+        "adjacent": 438,
+        "patient": 72,
+        "layer": 66
+      },
+      "updates": 108,
+      "seconds": 7.176421200000021
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6675583521525065,
+      "accuracy": 0.8767361111111112,
+      "negatives": {
+        "adjacent": 434,
+        "layer": 68,
+        "patient": 74
+      },
+      "updates": 144,
+      "seconds": 7.12608929999999
+    }
+  ],
+  "dc/j1_sparse_hard/1": [
+    {
+      "epoch": 1,
+      "loss": 1.1107732984754775,
+      "accuracy": 0.6918402777777778,
+      "negatives": {
+        "adjacent": 444,
+        "patient": 61,
+        "layer": 71
+      },
+      "updates": 36,
+      "seconds": 7.174434299999994
+    },
+    {
+      "epoch": 2,
+      "loss": 0.8539648056030273,
+      "accuracy": 0.8003472222222222,
+      "negatives": {
+        "adjacent": 422,
+        "layer": 75,
+        "patient": 79
+      },
+      "updates": 72,
+      "seconds": 7.170117600000005
+    },
+    {
+      "epoch": 3,
+      "loss": 0.7483096122741699,
+      "accuracy": 0.8385416666666666,
+      "negatives": {
+        "adjacent": 431,
+        "layer": 67,
+        "patient": 78
+      },
+      "updates": 108,
+      "seconds": 7.208256900000009
+    },
+    {
+      "epoch": 4,
+      "loss": 0.662093268500434,
+      "accuracy": 0.8689236111111112,
+      "negatives": {
+        "adjacent": 395,
+        "patient": 89,
+        "layer": 92
+      },
+      "updates": 144,
+      "seconds": 7.233890299999999
+    }
+  ],
+  "dc/j1_sparse_hard/2": [
+    {
+      "epoch": 1,
+      "loss": 1.0755510330200195,
+      "accuracy": 0.7161458333333334,
+      "negatives": {
+        "adjacent": 439,
+        "patient": 73,
+        "layer": 64
+      },
+      "updates": 36,
+      "seconds": 7.289118300000013
+    },
+    {
+      "epoch": 2,
+      "loss": 0.79963043000963,
+      "accuracy": 0.8203125,
+      "negatives": {
+        "adjacent": 418,
+        "patient": 76,
+        "layer": 82
+      },
+      "updates": 72,
+      "seconds": 7.331130000000002
+    },
+    {
+      "epoch": 3,
+      "loss": 0.6779276529947916,
+      "accuracy": 0.8532986111111112,
+      "negatives": {
+        "adjacent": 418,
+        "layer": 69,
+        "patient": 89
+      },
+      "updates": 108,
+      "seconds": 7.288103400000011
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6831770473056369,
+      "accuracy": 0.8645833333333334,
+      "negatives": {
+        "adjacent": 442,
+        "patient": 62,
+        "layer": 72
+      },
+      "updates": 144,
+      "seconds": 7.235574299999996
+    }
+  ],
+  "dc/j2/0": [
+    {
+      "epoch": 1,
+      "loss": 0.8806135389539931,
+      "accuracy": 0.7864583333333334,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.120385199999987
+    },
+    {
+      "epoch": 2,
+      "loss": 0.7313530180189345,
+      "accuracy": 0.8315972222222222,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.102270900000008
+    },
+    {
+      "epoch": 3,
+      "loss": 0.6948875321282281,
+      "accuracy": 0.8263888888888888,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.5551717999999966
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6680820253160265,
+      "accuracy": 0.8420138888888888,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 11.215238600000006
+    }
+  ],
+  "dc/j2_hard/0": [
+    {
+      "epoch": 1,
+      "loss": 1.2241653866238065,
+      "accuracy": 0.6145833333333334,
+      "negatives": {
+        "patient": 75,
+        "adjacent": 427,
+        "layer": 74
+      },
+      "updates": 36,
+      "seconds": 7.0867568999999975
+    },
+    {
+      "epoch": 2,
+      "loss": 1.1171841091579862,
+      "accuracy": 0.6579861111111112,
+      "negatives": {
+        "adjacent": 427,
+        "patient": 81,
+        "layer": 68
+      },
+      "updates": 72,
+      "seconds": 7.077655100000001
+    },
+    {
+      "epoch": 3,
+      "loss": 1.056979497273763,
+      "accuracy": 0.7005208333333334,
+      "negatives": {
+        "adjacent": 438,
+        "patient": 72,
+        "layer": 66
+      },
+      "updates": 108,
+      "seconds": 7.082612499999996
+    },
+    {
+      "epoch": 4,
+      "loss": 0.9851860470241971,
+      "accuracy": 0.7213541666666666,
+      "negatives": {
+        "adjacent": 434,
+        "layer": 68,
+        "patient": 74
+      },
+      "updates": 144,
+      "seconds": 7.130078599999997
+    }
+  ],
+  "dc/j2_hard/1": [
+    {
+      "epoch": 1,
+      "loss": 1.2508068084716797,
+      "accuracy": 0.5998263888888888,
+      "negatives": {
+        "adjacent": 444,
+        "patient": 61,
+        "layer": 71
+      },
+      "updates": 36,
+      "seconds": 7.251445799999999
+    },
+    {
+      "epoch": 2,
+      "loss": 1.1006953981187608,
+      "accuracy": 0.6623263888888888,
+      "negatives": {
+        "adjacent": 422,
+        "layer": 75,
+        "patient": 79
+      },
+      "updates": 72,
+      "seconds": 7.252797200000003
+    },
+    {
+      "epoch": 3,
+      "loss": 1.0438990063137479,
+      "accuracy": 0.7109375,
+      "negatives": {
+        "adjacent": 431,
+        "layer": 67,
+        "patient": 78
+      },
+      "updates": 108,
+      "seconds": 7.279455900000002
+    },
+    {
+      "epoch": 4,
+      "loss": 0.9304637908935547,
+      "accuracy": 0.7482638888888888,
+      "negatives": {
+        "adjacent": 395,
+        "patient": 89,
+        "layer": 92
+      },
+      "updates": 144,
+      "seconds": 7.199999399999996
+    }
+  ],
+  "dc/j2_hard/2": [
+    {
+      "epoch": 1,
+      "loss": 1.263320075141059,
+      "accuracy": 0.6024305555555556,
+      "negatives": {
+        "adjacent": 439,
+        "patient": 73,
+        "layer": 64
+      },
+      "updates": 36,
+      "seconds": 7.245004199999983
+    },
+    {
+      "epoch": 2,
+      "loss": 1.1241785685221355,
+      "accuracy": 0.6640625,
+      "negatives": {
+        "adjacent": 418,
+        "patient": 76,
+        "layer": 82
+      },
+      "updates": 72,
+      "seconds": 7.318359200000003
+    },
+    {
+      "epoch": 3,
+      "loss": 1.0411990483601887,
+      "accuracy": 0.6901041666666666,
+      "negatives": {
+        "adjacent": 418,
+        "layer": 69,
+        "patient": 89
+      },
+      "updates": 108,
+      "seconds": 7.306441399999983
+    },
+    {
+      "epoch": 4,
+      "loss": 1.0191836886935763,
+      "accuracy": 0.7083333333333334,
+      "negatives": {
+        "adjacent": 442,
+        "patient": 62,
+        "layer": 72
+      },
+      "updates": 144,
+      "seconds": 7.269939399999998
+    }
+  ],
+  "dc/j2_low/0": [
+    {
+      "epoch": 1,
+      "loss": 0.5650936232672797,
+      "accuracy": 0.8967013888888888,
+      "negatives": {
+        "patient": 264,
+        "adjacent": 56,
+        "layer": 256
+      },
+      "updates": 36,
+      "seconds": 18.893381000000005
+    },
+    {
+      "epoch": 2,
+      "loss": 0.33913935555352104,
+      "accuracy": 0.9513888888888888,
+      "negatives": {
+        "patient": 266,
+        "layer": 255,
+        "adjacent": 55
+      },
+      "updates": 72,
+      "seconds": 15.803435799999988
+    },
+    {
+      "epoch": 3,
+      "loss": 0.3208741611904568,
+      "accuracy": 0.953125,
+      "negatives": {
+        "layer": 264,
+        "patient": 258,
+        "adjacent": 54
+      },
+      "updates": 108,
+      "seconds": 7.079311700000005
+    },
+    {
+      "epoch": 4,
+      "loss": 0.2654568354288737,
+      "accuracy": 0.9618055555555556,
+      "negatives": {
+        "patient": 275,
+        "layer": 258,
+        "adjacent": 43
+      },
+      "updates": 144,
+      "seconds": 7.029074300000019
+    }
+  ],
+  "dc/j2_noise/0": [
+    {
+      "epoch": 1,
+      "loss": 0.8827036221822103,
+      "accuracy": 0.78125,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.078705100000008
+    },
+    {
+      "epoch": 2,
+      "loss": 0.7324808438618978,
+      "accuracy": 0.8324652777777778,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.057986400000004
+    },
+    {
+      "epoch": 3,
+      "loss": 0.696754879421658,
+      "accuracy": 0.828125,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.0659905000000265
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6683168411254883,
+      "accuracy": 0.8454861111111112,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 7.114125000000001
+    }
+  ],
+  "dc/j2_rare/0": [
+    {
+      "epoch": 1,
+      "loss": 0.824392212761773,
+      "accuracy": 0.7899305555555556,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.079595299999994
+    },
+    {
+      "epoch": 2,
+      "loss": 0.7219767570495605,
+      "accuracy": 0.8003472222222222,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.116208700000001
+    },
+    {
+      "epoch": 3,
+      "loss": 0.6358724700080024,
+      "accuracy": 0.8177083333333334,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.13899090000001
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6107012960645888,
+      "accuracy": 0.8177083333333334,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 7.116359400000007
+    }
+  ],
+  "dc/j2_rich/0": [
+    {
+      "epoch": 1,
+      "loss": 0.8983637491861979,
+      "accuracy": 0.7803819444444444,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.122472299999998
+    },
+    {
+      "epoch": 2,
+      "loss": 0.7439650429619683,
+      "accuracy": 0.8315972222222222,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.130940899999985
+    },
+    {
+      "epoch": 3,
+      "loss": 0.7191106478373209,
+      "accuracy": 0.8263888888888888,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.131257300000016
+    },
+    {
+      "epoch": 4,
+      "loss": 0.69564331902398,
+      "accuracy": 0.8385416666666666,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 7.162126799999982
+    }
+  ],
+  "dc/no_adj/0": [
+    {
+      "epoch": 1,
+      "loss": 0.2320525116390652,
+      "accuracy": 0.9696180555555556,
+      "negatives": {
+        "patient": 294,
+        "layer": 282
+      },
+      "updates": 36,
+      "seconds": 7.0323452999999745
+    },
+    {
+      "epoch": 2,
+      "loss": 0.007882324357827505,
+      "accuracy": 1.0,
+      "negatives": {
+        "patient": 296,
+        "layer": 280
+      },
+      "updates": 72,
+      "seconds": 7.069574799999998
+    },
+    {
+      "epoch": 3,
+      "loss": 0.003781831512848536,
+      "accuracy": 1.0,
+      "negatives": {
+        "layer": 290,
+        "patient": 286
+      },
+      "updates": 108,
+      "seconds": 7.094104099999981
+    },
+    {
+      "epoch": 4,
+      "loss": 0.002296096541815334,
+      "accuracy": 1.0,
+      "negatives": {
+        "patient": 293,
+        "layer": 283
+      },
+      "updates": 144,
+      "seconds": 7.126842600000032
+    }
+  ],
+  "dc/noise08/0": [
+    {
+      "epoch": 1,
+      "loss": 0.7245948049757216,
+      "accuracy": 0.8342013888888888,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.039793000000003
+    },
+    {
+      "epoch": 2,
+      "loss": 0.44903251859876847,
+      "accuracy": 0.9027777777777778,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.056134100000008
+    },
+    {
+      "epoch": 3,
+      "loss": 0.27329058117336696,
+      "accuracy": 0.9592013888888888,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.0381624999999985
+    },
+    {
+      "epoch": 4,
+      "loss": 0.17857827080620658,
+      "accuracy": 0.9782986111111112,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 7.056443800000011
+    }
+  ],
+  "dc/noise10/0": [
+    {
+      "epoch": 1,
+      "loss": 0.7729575898912218,
+      "accuracy": 0.8220486111111112,
+      "negatives": {
+        "patient": 192,
+        "adjacent": 185,
+        "layer": 199
+      },
+      "updates": 36,
+      "seconds": 7.136478600000004
+    },
+    {
+      "epoch": 2,
+      "loss": 0.524200333489312,
+      "accuracy": 0.8680555555555556,
+      "negatives": {
+        "patient": 195,
+        "adjacent": 194,
+        "layer": 187
+      },
+      "updates": 72,
+      "seconds": 7.182112999999987
+    },
+    {
+      "epoch": 3,
+      "loss": 0.3478775554233127,
+      "accuracy": 0.9383680555555556,
+      "negatives": {
+        "layer": 187,
+        "adjacent": 202,
+        "patient": 187
+      },
+      "updates": 108,
+      "seconds": 7.146869199999998
+    },
+    {
+      "epoch": 4,
+      "loss": 0.24122420946756998,
+      "accuracy": 0.9644097222222222,
+      "negatives": {
+        "patient": 202,
+        "adjacent": 191,
+        "layer": 183
+      },
+      "updates": 144,
+      "seconds": 7.2219883999999865
+    }
+  ],
+  "dt/base/0": [
+    {
+      "epoch": 1,
+      "loss": 0.5921057595147027,
+      "accuracy": 0.7048611111111112,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 3.5765624999999996
+    },
+    {
+      "epoch": 2,
+      "loss": 0.39326108826531303,
+      "accuracy": 0.8454861111111112,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.5895595999999976
+    },
+    {
+      "epoch": 3,
+      "loss": 0.35625383589002824,
+      "accuracy": 0.859375,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.5715336999999998
+    },
+    {
+      "epoch": 4,
+      "loss": 0.26546960406833225,
+      "accuracy": 0.9114583333333334,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.5937535999999994
+    }
+  ],
+  "dt/base/1": [
+    {
+      "epoch": 1,
+      "loss": 0.642115592956543,
+      "accuracy": 0.6354166666666666,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 3.5257699999999996
+    },
+    {
+      "epoch": 2,
+      "loss": 0.47133800718519425,
+      "accuracy": 0.8090277777777778,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.7985612
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4056622452206082,
+      "accuracy": 0.8420138888888888,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.756028200000003
+    },
+    {
+      "epoch": 4,
+      "loss": 0.3218483130137126,
+      "accuracy": 0.8802083333333334,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.7839424999999984
+    }
+  ],
+  "dt/base/2": [
+    {
+      "epoch": 1,
+      "loss": 0.6496007707383897,
+      "accuracy": 0.6302083333333334,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 1.7480148
+    },
+    {
+      "epoch": 2,
+      "loss": 0.4610127872890896,
+      "accuracy": 0.8020833333333334,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.6652403000000007
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4419509569803874,
+      "accuracy": 0.8125,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.6687093000000033
+    },
+    {
+      "epoch": 4,
+      "loss": 0.3816690974765354,
+      "accuracy": 0.8611111111111112,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.7631243000000012
+    }
+  ],
+  "dt/matched/0": [
+    {
+      "epoch": 1,
+      "loss": 0.585482226477729,
+      "accuracy": 0.7065972222222222,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 1.5748327999999994
+    },
+    {
+      "epoch": 2,
+      "loss": 0.3916531668768989,
+      "accuracy": 0.8472222222222222,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.541238700000001
+    },
+    {
+      "epoch": 3,
+      "loss": 0.33618317710028756,
+      "accuracy": 0.8784722222222222,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.5520361000000022
+    },
+    {
+      "epoch": 4,
+      "loss": 0.2589285108778212,
+      "accuracy": 0.9131944444444444,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.5478674000000012
+    }
+  ],
+  "dt/plain/0": [
+    {
+      "epoch": 1,
+      "loss": 0.5089225239223905,
+      "accuracy": 0.765625,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 1.5390768000000001
+    },
+    {
+      "epoch": 2,
+      "loss": 0.32498741149902344,
+      "accuracy": 0.8732638888888888,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.5280291000000013
+    },
+    {
+      "epoch": 3,
+      "loss": 0.29808444446987575,
+      "accuracy": 0.8940972222222222,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.5607888999999986
+    },
+    {
+      "epoch": 4,
+      "loss": 0.28109727965460884,
+      "accuracy": 0.9045138888888888,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.5562717
+    }
+  ],
+  "dt/rich/0": [
+    {
+      "epoch": 1,
+      "loss": 0.5958665211995443,
+      "accuracy": 0.6892361111111112,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 1.6111180999999988
+    },
+    {
+      "epoch": 2,
+      "loss": 0.41230858696831596,
+      "accuracy": 0.828125,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.5815448000000032
+    },
+    {
+      "epoch": 3,
+      "loss": 0.3556790351867676,
+      "accuracy": 0.8645833333333334,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.5700338000000045
+    },
+    {
+      "epoch": 4,
+      "loss": 0.2692960898081462,
+      "accuracy": 0.9010416666666666,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.5729214000000056
+    }
+  ],
+  "dt/rich/1": [
+    {
+      "epoch": 1,
+      "loss": 0.6356061299641927,
+      "accuracy": 0.6527777777777778,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 1.733934699999999
+    },
+    {
+      "epoch": 2,
+      "loss": 0.48936981625027126,
+      "accuracy": 0.7829861111111112,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.7445152000000022
+    },
+    {
+      "epoch": 3,
+      "loss": 0.41441909472147626,
+      "accuracy": 0.8159722222222222,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.6980046000000009
+    },
+    {
+      "epoch": 4,
+      "loss": 0.36611390113830566,
+      "accuracy": 0.8559027777777778,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.7888903999999997
+    }
+  ],
+  "dt/rich/2": [
+    {
+      "epoch": 1,
+      "loss": 0.662690692477756,
+      "accuracy": 0.6284722222222222,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 1.7319086999999982
+    },
+    {
+      "epoch": 2,
+      "loss": 0.5100995699564616,
+      "accuracy": 0.7777777777777778,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.6611217999999965
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4689254230923123,
+      "accuracy": 0.7951388888888888,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.7243063999999961
+    },
+    {
+      "epoch": 4,
+      "loss": 0.39806490474277073,
+      "accuracy": 0.8420138888888888,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.7152142999999995
+    }
+  ],
+  "dt/variable/0": [
+    {
+      "epoch": 1,
+      "loss": 0.5931693183051215,
+      "accuracy": 0.7013888888888888,
+      "negatives": {},
+      "updates": 36,
+      "seconds": 1.572663900000002
+    },
+    {
+      "epoch": 2,
+      "loss": 0.3979940679338243,
+      "accuracy": 0.8420138888888888,
+      "negatives": {},
+      "updates": 72,
+      "seconds": 1.533861199999997
+    },
+    {
+      "epoch": 3,
+      "loss": 0.35483505990770126,
+      "accuracy": 0.8663194444444444,
+      "negatives": {},
+      "updates": 108,
+      "seconds": 1.5815841000000006
+    },
+    {
+      "epoch": 4,
+      "loss": 0.27659712897406685,
+      "accuracy": 0.8993055555555556,
+      "negatives": {},
+      "updates": 144,
+      "seconds": 1.5781396
+    }
+  ]
+}

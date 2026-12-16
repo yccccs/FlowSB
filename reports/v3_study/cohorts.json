@@ -1,0 +1,97 @@
+{
+  "excluded_pilot_patients": 74,
+  "catalog": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+  "fit": {
+    "digest": "035ed0f497bdff11eb61fdbe81e3cbd2412e66cd75edefcca51b42716d3c25d8",
+    "A": {
+      "patients": 24,
+      "slices": 288,
+      "by_site": {
+        "Guys": 14,
+        "HH": 7,
+        "IOP": 3
+      },
+      "by_axis": {
+        "x": 96,
+        "y": 96,
+        "z": 96
+      }
+    },
+    "B": {
+      "patients": 24,
+      "slices": 288,
+      "by_site": {
+        "Guys": 14,
+        "HH": 7,
+        "IOP": 3
+      },
+      "by_axis": {
+        "x": 96,
+        "y": 96,
+        "z": 96
+      }
+    }
+  },
+  "screen": {
+    "digest": "7c431572347ec7aec799d8d7fdff20506baf0bddc402f19892607960a116d5e4",
+    "A": {
+      "patients": 8,
+      "slices": 96,
+      "by_site": {
+        "HH": 3,
+        "IOP": 1,
+        "Guys": 4
+      },
+      "by_axis": {
+        "x": 32,
+        "y": 32,
+        "z": 32
+      }
+    },
+    "B": {
+      "patients": 8,
+      "slices": 96,
+      "by_site": {
+        "Guys": 4,
+        "IOP": 1,
+        "HH": 3
+      },
+      "by_axis": {
+        "x": 32,
+        "y": 32,
+        "z": 32
+      }
+    }
+  },
+  "confirm": {
+    "digest": "8a9d1e317dc324c990a082415851977c457589cb7caeae923fe4dd799bf4bfff",
+    "A": {
+      "patients": 12,
+      "slices": 144,
+      "by_site": {
+        "HH": 4,
+        "Guys": 7,
+        "IOP": 1
+      },
+      "by_axis": {
+        "x": 48,
+        "y": 48,
+        "z": 48
+      }
+    },
+    "B": {
+      "patients": 12,
+      "slices": 144,
+      "by_site": {
+        "Guys": 7,
+        "IOP": 1,
+        "HH": 4
+      },
+      "by_axis": {
+        "x": 48,
+        "y": 48,
+        "z": 48
+      }
+    }
+  }
+}

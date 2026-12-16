@@ -42,10 +42,10 @@ def metrics(path, task):
         result.update({k:data[k] for k in ('gap','margin','drift','drift_gt_margin')})
         for d,x in zip('AB',np.split(v['clean'],2)):
             result['logit_'+d] = float(x.mean())
-        clustered = {k:np.r_[a<0,b>=0] for k in ('clean','blur','gamma','noise03','bias','zoom')
+        clustered = {k:np.r_[a<0,b>=0] for k in ('clean','blur','gamma','gamma_low','noise03','bias','zoom')
                      for a,b in [np.split(v[k],2)]}
         clustered['drift_gt_margin'] = abs(v['noise03']-v['clean'])>data['margin']
-        axes = ('clean','blur','gamma')
+        axes = ('clean','blur','gamma','gamma_low')
     else:
         with np.load(path.parent/f"screen{data['epoch']}.npz") as screen:
             t = cutpoint(screen['shift1'],screen['adjacent'])
@@ -62,6 +62,11 @@ def metrics(path, task):
         for k in ('clean','shift1','shift2','adjacent','layer','patient'):
             result['logit_'+k] = float(v[k].mean())
             result['same_loss_'+k] = float(np.logaddexp(0,-v[k]).mean())
+        # The anchor is shared. These within-anchor comparisons complement pooled AUC.
+        for k in ('clean','shift1','down1','shift2','noise03','blur'):
+            key = 'outranks_adjacent_'+k
+            clustered[key] = v[k]>v['adjacent']
+            result[key] = float(clustered[key].mean())
         axes = ('shift1','adjacent','adj_aug')
     for k in axes:
         result.update({a+'_'+k:row[k] for a,row in data['axis'].items()})
@@ -150,8 +155,8 @@ def plot(dt, dc, out):
     fig, axes = plt.subplots(1,2,figsize=(12,5),constrained_layout=True)
     colors = ['#365B77','#D06A31','#208566','#81529E']
     for ax,rows,keys,labels,title in [
-        (axes[0],dt,['clean_ba','floor','gamma','blur','zoom'],
-         ['Clean','Worst of 8','Gamma','Blur','Zoom'],'DT   |   balanced accuracy'),
+        (axes[0],dt,['clean_ba','floor','gamma','gamma_low','blur','zoom'],
+         ['Clean','Worst\nof 8','Gamma\n1.4','Gamma\n0.65','Blur','Zoom'],'DT   |   balanced accuracy'),
         (axes[1],dc,['adjacent','shift1','down1','shift2','adj_aug'],
          ['Adjacent\nreject','Right 1\naccept','Down 1\naccept','Right 2\naccept','Aug. adj.\nreject'],
          'DC   |   fixed zero logit threshold')]:

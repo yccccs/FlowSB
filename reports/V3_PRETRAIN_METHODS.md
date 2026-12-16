@@ -48,3 +48,27 @@ DC 固定锚点 Gamma=.8，比较原图、扰动图与同域负例。另用独�
 额外诊断只在筛选集遍历候选分数，取使上述两组接受、拒绝率中较低者最大的阈值，在独立复核沿用。它不改变 BCE、logit、softplus 或网络参数。输入梯度对单张图取 L2，DC 对候选侧取梯度，同时测 softplus(−logit) 的梯度。背景用 x<−.9 粗略界定，余弦为原图梯度与加噪梯度的夹角余弦，均用于诊断。
 
 复核时先对每位患者的 12 张切片和三个训练种子取平均，再在两个模态中各自有放回抽患者，重复 5,000 次。差值用相同患者配对，报告 2.5% 和 97.5% 分位。训练种子的差异另列。区间条件于这些模型和本次患者来源，不衡量重复抽取训练集、跨站点迁移或模型搜索的不确定性。
+
+## 重现方法
+
+在项目根目录按 [README](../README.md) 部署 IXI_APPEND 和环境。单卡用 `python` 指向已安装 PyTorch 的解释器。本机运行的是 Windows 下的 `F:/Environment/UNSB/python.exe -B`，OMP 线程为 2。下列是等价的 Bash 命令，拟合保存在 `results/v3_scorer_study`，脚本拒绝覆盖同名拟合目录。要复跑可给训练和评测命令都加上同一个新 `--out`，并给汇总命令传相同的 `--root` 和另一个汇总输出目录 `--out`。
+
+```bash
+export OMP_NUM_THREADS=2
+python -B -m experiments.scorer_study --dt base plain matched variable rich --dc base j1 j2 j2_low j2_noise j2_rich noise08 no_adj
+python -B -m experiments.scorer_eval --dt base plain matched variable rich --epochs 2 4
+python -B -m experiments.scorer_eval --dc base j1 j2 j2_low j2_noise j2_rich noise08 no_adj
+python -B -m experiments.scorer_study --dc j1_hard j2_hard j1_rare j2_rare j1_sparse_hard noise10
+python -B -m experiments.scorer_eval --dc j1_hard j2_hard j1_rare j2_rare j1_sparse_hard noise10
+python -B -m experiments.scorer_study --seeds 1 2 --dt base rich
+python -B -m experiments.scorer_eval --seeds 1 2 --dt base rich
+python -B -m experiments.scorer_study --dc base j1_sparse_hard j2_hard --seeds 1 2
+python -B -m experiments.scorer_eval --dc base j1_sparse_hard j2_hard --seeds 1 2
+python -B -m experiments.scorer_eval --dt base rich --dc base j1_sparse_hard j2_hard --phase confirm --seeds 0 1 2
+python -B -m experiments.scorer_report
+OMP_NUM_THREADS=1 python -B -m unittest discover -s tests -v
+```
+
+所有筛选和复核比较统一取第 4 轮。DT 额外记录第 2 轮作观察。先对种子 0 做 5 种 DT、8 种 DC 初筛，再做 6 种 DC 补充。按筛选集最弱项选 DT 的 `rich` 和 DC 的 `j1_sparse_hard`，另取 `cross_auc` 最高的 `j2_hard` 分析排序能力。这三个候选及对应原方案都增加种子 1 和 2。复核集只用于最终测量，各种子独立使用自己筛选集的阈值。试验分阶段进行，后期代码统一了相邻概率的写法。初筛的 `keep_adjacent` 是默认 1/3 抽中相邻后的保留概率，1 和 .25 分别等价于当前 `adjacent_rate` 的 1/3 和 1/12。
+
+[训练](../experiments/scorer_study.py) · [评测](../experiments/scorer_eval.py) · [汇总](../experiments/scorer_report.py) · [单元检查](../tests/test_scorer_study.py)。实验权重为各轮的评分器 state_dict，不能直接传给正式训练的预训练检查点接口。未向正式训练接入候选策略。

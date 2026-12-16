@@ -1,5 +1,7 @@
 # FlowSB V3
 
+[DT、DC 预训练增强研究](reports/V3_PRETRAIN_STUDY.md) · [文献依据与复现实验](reports/V3_PRETRAIN_METHODS.md)。候选策略位于 `experiments/`，正式训练默认配置保持不变。
+
 严格非配对脑 MRI T1 ↔ T2 转换。V3 用两个独立的时间条件 Spatial VAE–ResNet 预测随机端点，通过像素空间高斯桥更新状态。训练、预训练、验证和测试均使用 `python -m flowsb.…` 入口。根目录 `train.py`、`test.py` 保留给 [V2](README_V2.md)。V1、V2 的检查点不能作为 V3 输入。
 
 [配准 PNG 复测与相邻层对照](reports/V3_REGISTERED.md) · [改造说明](reports/V3_IMPLEMENTATION.md) · [检查和试训报告](reports/V3_VERIFICATION.md) · [最新测试日志](reports/v3_registered/unittest.log) · [显卡检查](reports/v3/gpu.json)
