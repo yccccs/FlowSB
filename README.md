@@ -44,11 +44,13 @@ A 为 T1，B 为 T2。每次实验选一套原有数据，沿用其中的 `train
 | 数据集 | `--dataroot`（解压后的目录） | 切片元数据 |
 |---|---|---|
 | APPEND（默认） | `dataset/IXI_APPEND` | 自带 `manifest.csv`，直接读取 `source_slice_index` |
-| NORMAL | `dataset/IXI_png` | 同级 `dataset/IXI_png.slices.csv` |
-| CUT | `dataset/IXI_png_cut` | 同级 `dataset/IXI_png_cut.slices.csv` |
-| EASY | `dataset/IXI_easy` | 同级 `dataset/IXI_easy.slices.csv`，原清单的估计层号不作训练标签 |
+| NORMAL | `dataset/IXI_png` | 目录内 `manifest.csv`，28,800 张 PNG |
+| CUT | `dataset/IXI_png_cut` | 目录内 `manifest.csv`，2,800 张 PNG |
+| EASY | `dataset/IXI_easy` | 目录内 `manifest.csv`，2,800 张 PNG。旧导出记录保存在 `manifest.original.csv` |
 
-本机后三套数据的已核验索引另存为 `dataset/flowsb_v3_ixi_indices.zip`，未纳入 Git。部署时把所选 PNG 和相应 CSV 一起复制，或将该索引包解压到 `dataset/`。如改名，CSV 须使用相同的目录名加 `.slices.csv`。仅将索引用于对应的原始导出版本。APPEND 无需此包。
+上传本机已整理的数据时，直接复制所选数据集目录，保留六个 PNG 子目录和根下的 `manifest.csv` 即可。若云端已有原版 PNG，先备份 EASY 原有的 `manifest.csv` 为 `manifest.original.csv`，再从本机 `dataset/flowsb_v3_ixi_manifests.zip` 解出所选目录的索引到 `dataset/`。原版数据压缩包未更新，APPEND 无需补索引。数据和索引均不纳入 Git。
+
+NORMAL 和 CUT 的训练文件已打乱，同名 A/B 可能来自不同患者或层面。后三套清单按域逐张记录准确层号，EASY 旧导出记录中的估计层号不参与训练。旧版同级 `<目录名>.slices.csv` 仍有读取优先权，本机三份目录内清单与对应旧索引逐字节相同，保持检查点摘要不变。云端只需一份，避免同级残留其他版本的索引。
 
 如需从本机的原始导出记录重新生成索引，使用以下一次性命令。第一个命令仅在离线匹配时对同域、同分区的 T1 或已配准 T2 计算旧导出像素的 SHA-256，后两个命令逐域回查 NORMAL。遇到缺失、歧义、患者跨集或已有输出会停止。所有 PNG 保持不变。
 
@@ -57,6 +59,8 @@ python -m flowsb.index_ixi dataset/IXI_png --registered /data/IXI/split_by_prepr
 python -m flowsb.index_ixi dataset/IXI_png_cut --indexed dataset/IXI_png
 python -m flowsb.index_ixi dataset/IXI_easy --indexed dataset/IXI_png
 ```
+
+上述命令生成同级 `<目录名>.slices.csv`，备份旧清单后原样复制到对应目录内并命名为 `manifest.csv` 即可。可运行 `python -m tests.audit_ixi dataset/IXI_png dataset/IXI_png_cut dataset/IXI_easy` 核验已安装的数据。
 
 独立切片清单字段为 `split,domain,file,subject,axis,position`。正式训练使用完整训练池，主流与辅助流各自按域独立洗牌。DC 的真实对只在同一域内构造。验证和测试才按患者、轴、层号匹配 A/B。各 rank 和各阶段使用相同清单，检查点校验带采样版本的清单摘要。此次更改涉及训练池和采样顺序，旧 `flowsb-v3.0.0` 实验须在原标签下复现。新实验从配准 PNG 重新预训练。
 

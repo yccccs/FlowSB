@@ -1,5 +1,10 @@
 # FlowSB 项目记忆
 
+## 2026-12-17 · IXI 目录内训练索引
+
+- NORMAL、CUT、EASY 均可单独上传各自的 PNG 目录和目录内的 `manifest.csv`。清单沿用逐域精确索引，字节与同级 `.slices.csv` 一致。EASY 原始清单留在 `IXI_easy/manifest.original.csv`。原数据压缩包未修改，单独补索引使用 `dataset/flowsb_v3_ixi_manifests.zip`。部署见 [README](README.md#2-直接使用预配准-ixi-png)。
+- 34,400 张 PNG 的文件名、大小和 CRC 与原包一致。在临时目录仅解出 PNG 和新清单，三套数据的 `tests.audit_ixi` 结果均与 [原审计](reports/v3_registered/datasets.json) 一致，数据模块 6 项测试通过。未改动训练代码、图像及患者划分。
+
 ## 2026-12-16 · 评分器增强小试
 
 - 独立研究入口位于 `experiments/`，见 [报告](reports/V3_PRETRAIN_STUDY.md)。原训练集新取 88 人，排除前次 74 人。19 种配置，29 次短训练，24 人独立复核、三个种子，65 项测试通过。无生成器训练，未变更正式 V3 训练配置。
