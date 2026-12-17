@@ -1,5 +1,12 @@
 # FlowSB 项目记忆
 
+## 2026-12-17 · V3 单命令预训练、PNG 训练与 SEU 启动
+
+- `python -m flowsb.pretrain` 顺序执行 DT 和 DC。两者共用 train 划分，按域独立打乱切片，保留预训练索引、相邻层负例、增强及独立优化器和检查点。单项续训仍指定 `dt` 或 `dc`。新建生成器 logvar 头零初始化。
+- 正式训练、验证、测试直接读取各自的 PNG 目录。正式 DC 负例按同域不同切片选取，评价按同名切片计算。旧主模型的 CSV 摘要无法核验当前文件，需保持原数据划分。新主模型校验相对文件名与少量 PNG 内容摘要。日志仍为 JSONL。
+- [启动示例](README.md#单节点与东南大学-slurm-容器)使用 `python -m flowsb.launch`。学校历史日志完整域名为 `gpu07.seu.hpc`，短名无法确认时指定 `--platform seu`。本机 Python 3.8.20、PyTorch 1.9.0+cu111 执行 `python -m unittest discover -s tests`，73 项通过。四套本地 PNG 的训练文件顺序与旧索引一致，验证和测试同名集合匹配。
+- 单 RTX 4050 合成检查及双进程 CPU/Gloo 通过。静态启动实测合成数据预训练、无索引训练、续训、验证、测试和文件名不匹配时的非零退出。外部启动器未二次派生进程，显式 P2P 设置得到保留。未在 SEU 实机、多 GPU NCCL 或 V100 上复验，未启动正式数据训练。
+
 ## 2026-12-17 · IXI 目录内训练索引
 
 - NORMAL、CUT、EASY 均可单独上传各自的 PNG 目录和目录内的 `manifest.csv`。清单沿用逐域精确索引，字节与同级 `.slices.csv` 一致。EASY 原始清单留在 `IXI_easy/manifest.original.csv`。原数据压缩包未修改，单独补索引使用 `dataset/flowsb_v3_ixi_manifests.zip`。部署见 [README](README.md#2-直接使用预配准-ixi-png)。

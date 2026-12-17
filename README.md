@@ -1,6 +1,6 @@
 # FlowSB V3
 
-[DT、DC 预训练增强研究](reports/V3_PRETRAIN_STUDY.md) · [文献依据与复现实验](reports/V3_PRETRAIN_METHODS.md)。候选策略位于 `experiments/`，正式训练默认配置保持不变。
+[DT、DC 预训练增强研究](reports/V3_PRETRAIN_STUDY.md) · [文献依据与复现实验](reports/V3_PRETRAIN_METHODS.md)。候选策略位于 `experiments/`，预训练的增强策略保持不变。
 
 严格非配对脑 MRI T1 ↔ T2 转换。V3 用两个独立的时间条件 Spatial VAE–ResNet 预测随机端点，通过像素空间高斯桥更新状态。训练、预训练、验证和测试均使用 `python -m flowsb.…` 入口。根目录 `train.py`、`test.py` 保留给 [V2](README_V2.md)。V1、V2 的检查点不能作为 V3 输入。
 
@@ -31,17 +31,39 @@ python -m pip install torch==2.3.1 --index-url https://download.pytorch.org/whl/
 ```bash
 nvidia-smi
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.get_device_capability(), torch.cuda.get_arch_list())"
-CUDA_VISIBLE_DEVICES=0 python -m tests.test_v3_distributed
-CUDA_VISIBLE_DEVICES=0,1 torchrun --standalone --nproc_per_node=2 -m tests.test_v3_distributed
+python -m flowsb.launch smoke
+python -m flowsb.launch smoke --gpus 2
 ```
 
 这些命令使用合成数据、微型网络和故意注入的一次非有限梯度。仅本地单 GPU 与 CPU/Gloo 已实测。通过 FP32 检查以后再考虑 `--amp_mode fp16`。V100 不使用 BF16 或 TF32。原生 BF16 需支持该精度的硬件、PyTorch API 和算子。FP16 会用独立 GradScaler 同步跳步，本地短测有溢出，建议从默认 `off` 起步。默认开启确定性算法，禁用 TF32，`--fast_kernels` 允许不确定的反向算子。请在可整除各级下采样的尺寸上训练，例如 256。
+
+### 单节点与东南大学 Slurm 容器
+
+`python -m flowsb.launch <任务> --gpus 数量` 默认单卡，多卡使用当前解释器的 `torch.distributed.run`、static Rendezvous 和 127.0.0.1 的空闲端口。外部 torchrun 已设置 rank 时直接运行任务。原有单卡和 torchrun 命令继续可用。
+
+学校平台在分配 GPU 后，每个单节点作业运行一个入口。程序保留 Slurm 的 `CUDA_VISIBLE_DEVICES`，未传入可见范围或请求超出可见卡数时提示检查分配。以下示例假设容器解释器位于 `/root/miniconda3/bin/python`，分配两张卡，数据位于上级目录的 `MyDatasets`。
+
+```bash
+PY=/root/miniconda3/bin/python
+job=(--platform seu --gpus 2)
+data=../MyDatasets/IXI_APPEND
+"$PY" -m flowsb.launch smoke "${job[@]}"
+"$PY" -m flowsb.launch pretrain "${job[@]}" --dataroot "$data" --name v3_seu --batch_size 2
+"$PY" -m flowsb.launch train "${job[@]}" --dataroot "$data" --name v3_seu --dt_pretrain_checkpoint checkpoints/v3_seu/dt/latest.pt --dc_pretrain_checkpoint checkpoints/v3_seu/dc/latest.pt
+"$PY" -m flowsb.launch test "${job[@]}" --dataroot "$data" --name v3_seu --checkpoint checkpoints/v3_seu/best.pt
+```
+
+自动识别条件为 `SLURM_CLUSTER_NAME` 精确匹配 `seu`、`seu.hpc`、`seu-hpc`、`seu_hpc`（忽略大小写），或本机完整域名、Slurm 节点或提交主机名以 `.seu.hpc` 或 `.seu.edu.cn` 结尾。学校历史日志中的 `gpu07.seu.hpc` 满足条件。若容器只提供短名，可显式指定 `--platform seu`。SEU 默认设置 `NCCL_P2P_DISABLE=1`，已设值优先。其他 Slurm 节点和 AutoDL 默认保留 NCCL 设置。`--platform generic` 可关闭自动识别，直接启动时可用 `FLOWSB_PLATFORM=seu` 或 `generic`。启动信息包含可见设备、通信后端、端口和 NCCL 设置。
 
 ## 2. 直接使用预配准 IXI PNG
 
 A 为 T1，B 为 T2。每次实验选一套原有数据，沿用其中的 `trainA/trainB`、`valA/valB`、`testA/testB` 和患者归属。各套数据有重复患者，不可拼接后重新划分。默认读取灰度 PNG，按原配置双三次缩放到 256×256，映射到 [-1,1]，保持原有视野及强度窗。正式训练默认可水平翻转，`--no_flip` 关闭。训练不读原始体数据，不重新配准、选层或归一化单张图像的极值。
 
-| 数据集 | `--dataroot`（解压后的目录） | 切片元数据 |
+**正式训练和评价无需索引。** 训练直接扫描 `trainA/`、`trainB/`，每轮两个域的主流和辅助流分别按切片洗牌。DC 解冻及训练诊断时，真实负例从同域其余 PNG 均匀抽取，记录为 `slice`，不推断患者、轴或相邻层。验证和测试只读取对应的 A/B 文件夹，要求两域 PNG 文件名集合完全相同。请保证同名评价图像已配准，患者隔离由原始数据划分保证。
+
+**预训练和预训练诊断仍使用精确索引**，用于隔离留出患者和抽取 DC 困难负例。
+
+| 数据集 | `--dataroot`（解压后的目录） | 预训练切片元数据 |
 |---|---|---|
 | APPEND（默认） | `dataset/IXI_APPEND` | 自带 `manifest.csv`，直接读取 `source_slice_index` |
 | NORMAL | `dataset/IXI_png` | 目录内 `manifest.csv`，28,800 张 PNG |
@@ -62,23 +84,21 @@ python -m flowsb.index_ixi dataset/IXI_easy --indexed dataset/IXI_png
 
 上述命令生成同级 `<目录名>.slices.csv`，备份旧清单后原样复制到对应目录内并命名为 `manifest.csv` 即可。可运行 `python -m tests.audit_ixi dataset/IXI_png dataset/IXI_png_cut dataset/IXI_easy` 核验已安装的数据。
 
-独立切片清单字段为 `split,domain,file,subject,axis,position`。正式训练使用完整训练池，主流与辅助流各自按域独立洗牌。DC 的真实对只在同一域内构造。验证和测试才按患者、轴、层号匹配 A/B。各 rank 和各阶段使用相同清单，检查点校验带采样版本的清单摘要。此次更改涉及训练池和采样顺序，旧 `flowsb-v3.0.0` 实验须在原标签下复现。新实验从配准 PNG 重新预训练。
+独立切片清单字段为 `split,domain,file,subject,axis,position`。预训练只把 train 切片放入两个独立的模态池，按域、轮次分别打乱切片后再按 rank 分片。任意同名巧合不会用作跨模态监督。
 
-## 3. 两个独立预训练任务
+## 3. 一条命令预训练 DT 和 DC
 
-从项目根目录运行。示例中各 5 轮只是工程初值。两条命令分别写到 `checkpoints/flowsb_v3/dt` 和 `dc`。仅从原 train 患者并集中固定留出 20% 做预训练诊断及 DT 标定，同一患者不会跨拟合和留出池。正式训练恢复完整 train，日志里的 `dc_train_probe` 仅为训练诊断。DC 在可用的同域同轴负例类别中等概率选择同患者相邻层（原始层差 1）、同患者其他层（层差大于 1）和不同患者近层。`--no_adjacent` 仅用于 DC 预训练对照，留出评测仍包含相邻层。正负视图均有独立强度、Gamma 和 σ=.04 高斯噪声增强。
+从项目根目录运行。示例中各 5 轮只是工程初值。默认依次运行 DT 和 DC，各自初始化随机状态和优化器。显式指定 `dt` 或 `dc` 仍可单独启动。权重及日志分别写到 `checkpoints/flowsb_v3/dt` 和 `dc`。仅从原 train 患者并集中固定留出 20% 做预训练诊断及 DT 标定，同一患者不会跨拟合和留出池。正式训练恢复完整 train，日志里的 `dc_train_probe` 仅为训练诊断。DC 在可用的同域同轴负例类别中等概率选择同患者相邻层（原始层差 1）、同患者其他层（层差大于 1）和不同患者近层。`--no_adjacent` 仅用于 DC 预训练对照，留出评测仍包含相邻层。正负视图均有独立强度、Gamma 和 σ=.04 高斯噪声增强。
 
 ```bash
-python -m flowsb.pretrain dt --name flowsb_v3 --dataroot dataset/IXI_APPEND --size 256 --batch_size 4 --epochs 5
-python -m flowsb.pretrain dc --name flowsb_v3 --dataroot dataset/IXI_APPEND --size 256 --batch_size 4 --epochs 5
+python -m flowsb.pretrain --name flowsb_v3 --dataroot dataset/IXI_APPEND --size 256 --batch_size 4 --epochs 5
 python -m flowsb.diagnose checkpoints/flowsb_v3 dataset/IXI_APPEND results/flowsb_v3_scorers
 ```
 
 多卡预训练可在新实验名下使用如下命令。生成器训练时将相应的权重路径改为 `checkpoints/v3_multi/dt/latest.pt` 和 `checkpoints/v3_multi/dc/latest.pt`。
 
 ```bash
-torchrun --standalone --nproc_per_node=2 -m flowsb.pretrain dt --name v3_multi --epochs 5 --batch_size 2
-torchrun --standalone --nproc_per_node=2 -m flowsb.pretrain dc --name v3_multi --epochs 5 --batch_size 2
+python -m flowsb.launch pretrain --gpus 2 --name v3_multi --epochs 5 --batch_size 2
 ```
 
 预训练只按整轮恢复，`--epochs` 为目标总轮数。例子为续训 DT 到第 8 轮。
@@ -95,17 +115,17 @@ python -m flowsb.pretrain dt --resume checkpoints/flowsb_v3/dt/latest.pt --datar
 
 ```bash
 common=(--dataroot dataset/IXI_APPEND --dt_pretrain_checkpoint checkpoints/flowsb_v3/dt/latest.pt --dc_pretrain_checkpoint checkpoints/flowsb_v3/dc/latest.pt --batch_size 1 --num_workers 2 --amp_mode off)
-CUDA_VISIBLE_DEVICES=0 python -m flowsb.train --name v3_one "${common[@]}"
-CUDA_VISIBLE_DEVICES=0,1 torchrun --standalone --nproc_per_node=2 -m flowsb.train --name v3_two "${common[@]}"
-CUDA_VISIBLE_DEVICES=0,1,2,3 torchrun --standalone --nproc_per_node=4 -m flowsb.train --name v3_four "${common[@]}"
-torchrun --standalone --nproc_per_node=8 -m flowsb.train --name v3_eight "${common[@]}"
+python -m flowsb.train --name v3_one "${common[@]}"
+python -m flowsb.launch train --gpus 2 --name v3_two "${common[@]}"
+python -m flowsb.launch train --gpus 4 --name v3_four "${common[@]}"
+python -m flowsb.launch train --gpus 8 --name v3_eight "${common[@]}"
 ```
 
 多节点示例使用两台各四卡。将 MASTER_ADDR 改为主节点可达地址，第二台把 NODE_RANK 设为 1。各节点使用同一版本、目录结构和按相同清单部署的数据，共享检查点目录。按最慢验证集和网络情况调整 `--timeout_minutes`，默认 60。
 
 ```bash
 export NNODES=2 NODE_RANK=0 MASTER_ADDR=10.0.0.10 MASTER_PORT=29500 GPUS_PER_NODE=4
-torchrun --nnodes="$NNODES" --node_rank="$NODE_RANK" --nproc_per_node="$GPUS_PER_NODE" --master_addr="$MASTER_ADDR" --master_port="$MASTER_PORT" -m flowsb.train --name v3_cluster "${common[@]}"
+python -m torch.distributed.run --rdzv_backend=static --nnodes="$NNODES" --node_rank="$NODE_RANK" --nproc_per_node="$GPUS_PER_NODE" --master_addr="$MASTER_ADDR" --master_port="$MASTER_PORT" -m flowsb.train --name v3_cluster "${common[@]}"
 ```
 
 每个进程使用一张可见 GPU。每个域的全局 batch 为每卡 batch × 进程数。四个流独立洗牌，较短域决定轮长，丢弃不足一批的尾部。增卡不自动调整学习率。各 rank 都保有完整模型和优化器。E 的 logsumexp 在每卡独立计算，改变每卡 batch 会改变其统计尺度。
@@ -114,13 +134,17 @@ torchrun --nnodes="$NNODES" --node_rank="$NODE_RANK" --nproc_per_node="$GPUS_PER
 
 ## 5. 续训与评价
 
+新建生成器把 logvar 投影的权重和偏置初始化为零，初始条件方差为 1。加载检查点时沿用已有权重。终端仅由 rank 0 显示进度条，损失与验证指标写入 `train.jsonl` 和 `validation.jsonl`。旧 `--print_freq` 参数仍可传入。
+
+检查点格式仍为 V3。正式训练的 `manifest` 字段保存相对文件名和每域首、中、末 PNG 内容的摘要，用于检测常见目录错用，无法确认所有像素或患者归属。旧 CSV 摘要无法与目录摘要直接比较，首次从旧 V3 主模型恢复会提示核对数据。正式训练不再校验评分器的原始 CSV，请确保评分器来自允许使用的训练池。旧版 DC 采样和评价顺序要在原版本下复现。
+
 ```bash
 python -m flowsb.train --resume checkpoints/v3_one/latest.pt
-torchrun --standalone --nproc_per_node=4 -m flowsb.train --resume checkpoints/v3_four/latest.pt
+python -m flowsb.launch train --gpus 4 --resume checkpoints/v3_four/latest.pt
 python -m flowsb.test --checkpoint checkpoints/v3_one/best.pt --name v3_one --phase val --eval_seeds 0
 python -m flowsb.test --checkpoint checkpoints/v3_one/best.pt --name v3_one --phase test --eval_seeds 0 1 2
 python -m flowsb.test --checkpoint checkpoints/v3_one/latest.pt --name v3_one --direction BtoA --num_test 8
-torchrun --standalone --nproc_per_node=2 -m flowsb.test --checkpoint checkpoints/v3_four/best.pt --name v3_four --phase test --batch_size 2
+python -m flowsb.launch test --gpus 2 --checkpoint checkpoints/v3_four/best.pt --name v3_four --phase test --batch_size 2
 ```
 
 完整检查点含 Python 和 NumPy 状态，只加载可信文件。正式训练的 `--max_steps` 是累计尝试步数，0 使用完整轮数。中断后可显式传 `--max_steps 0` 解除短测上限。同卡数从下一批恢复，数据游标按轮次和样本重建。变卡数时从当前轮开头重新分片，重新播种，保留成功更新计数与原学习率预算。可用 `--reset_queue` 清空历史重新填充。迁移设备或改变卡数不保证逐位一致。正式续训默认使用检查点内的配置、预训练状态与数据路径，可显式覆盖设备、路径、步数和日志周期。独立 test 需传实际 `--dataroot`。
@@ -129,7 +153,7 @@ torchrun --standalone --nproc_per_node=2 -m flowsb.test --checkpoint checkpoints
 
 独立测试按 rank 无填充分片，默认保存每个样本和种子的所有状态，`--no_save_states` 可关闭。输出位于 `results/<name>/<checkpoint>_<step>/<phase>/<direction>/<sample>/<seed>/`。每条路径有原始 float32 `states.npz`（states 为 [N+1,1,H,W]，另存 times）、固定显示范围的 `state_000.png` 至末步、`target.png` 和 `metadata.json`。最终合成图是最后一帧。逐步预测端点不写入状态序列。
 
-仅对最终输出做 [-1,1] 裁剪并以浮点计算 PSNR、Gaussian SSIM。报告含 `slices.csv`、`patients.csv` 和 `metrics.json`，逐种子列出切片平均、患者等权平均及跨种子均值和总体标准差。完全一致的 PSNR 记为 Infinity，含无穷值的标准差记为 null。禁止按参考图在多个种子中挑选最优输出。
+仅对最终输出做 [-1,1] 裁剪并以浮点计算 PSNR、Gaussian SSIM。报告含 `slices.csv` 和 `metrics.json`，逐种子列出切片平均及跨种子均值和总体标准差。完全一致的 PSNR 记为 Infinity，含无穷值的标准差记为 null。禁止按参考图在多个种子中挑选最优输出。
 
 ## 来源与限制
 
