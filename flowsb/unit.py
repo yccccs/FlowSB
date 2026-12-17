@@ -65,6 +65,8 @@ class SpatialVAE(nn.Module):
         self.enc_res = nn.ModuleList(ResBlock(c) for _ in range(cfg.enc_resblocks))
         self.mu = nn.Conv2d(c, c, 1)
         self.logvar = nn.Conv2d(c, c, 1)
+        nn.init.zeros_(self.logvar.weight)
+        nn.init.zeros_(self.logvar.bias)
         self.dec_res = nn.ModuleList(ResBlock(c) for _ in range(cfg.dec_resblocks))
         up = []
         for _ in range(cfg.n_downsample):

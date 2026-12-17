@@ -31,7 +31,8 @@ class Math(unittest.TestCase):
         self.assertTrue(torch.equal(y.endpoint, g(x, t, eps).endpoint))
         self.assertFalse(torch.equal(y.endpoint, g(x, 3-t, eps).endpoint))
         self.assertFalse(torch.equal(g(x, t).endpoint, g(x, t).endpoint))
-        self.assertTrue(torch.isfinite(y.logvar.exp()).all())
+        self.assertTrue(torch.equal(y.logvar, torch.zeros_like(y.logvar)))
+        self.assertTrue(torch.equal(y.z, y.mu + eps))
         self.assertTrue(torch.allclose(y.z, y.mu + (y.logvar*.5).exp()*eps))
         y.endpoint.mean().backward()
         for layer in (g.mu, g.logvar, g.enc_res[0].bias, g.dec_res[0].bias):
