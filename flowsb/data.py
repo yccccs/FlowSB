@@ -47,6 +47,9 @@ def png_pools(root, phase):
             raise FileNotFoundError(f'No PNG slices in {folder}')
         for row in rows:
             digest.update(f'{phase}{d}/{row.path.name}\0'.encode())
+        # CUT and EASY reuse the same filenames. Probe content without reading the whole dataset.
+        for i in (0, len(rows)//2, len(rows)-1):
+            digest.update(hashlib.sha256(rows[i].path.read_bytes()).digest())
     return pools, 'png:' + digest.hexdigest()
 
 

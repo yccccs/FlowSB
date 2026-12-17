@@ -175,5 +175,7 @@ class Data(unittest.TestCase):
                     self.assertEqual(sample[d+'_valid'], data.order[d,0][i] != data.order[d,1][i])
             (root/'valB/0-0.png').rename(root/'valB/unrelated.png')
             self.assertEqual(digest, png_pools(root,'train')[1])
+            (root/'trainA/0-0.png').write_bytes((root/'trainA/0-1.png').read_bytes())
+            self.assertNotEqual(digest, png_pools(root,'train')[1])
             with self.assertRaisesRegex(ValueError, 'filenames'):
                 Evaluation(root, 'val', 32)

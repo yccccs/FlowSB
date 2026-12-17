@@ -84,6 +84,18 @@ class Runtime(unittest.TestCase):
             loaded = generators(payload['model'],c,w.device,d)
             self.assertEqual(list(loaded),[d])
 
+    def test_legacy_v3_resume_and_new_dataset_guard(self):
+        model = FlowSB(self.cfg,self.w,None,meta())
+        with torch.no_grad():
+            model.nets['G_AB'].logvar.bias.fill_(.3)
+        old = snapshot(model,self.catalog.digest,2,3,4,5.,{})
+        new = FlowSB(self.cfg,self.w,None,meta())
+        self.assertEqual(restore(new,old,'png:other')[:3], (2,3,4))
+        self.assertTrue(torch.all(new.nets['G_AB'].logvar.bias == .3))
+        current = snapshot(new,'png:other',2,3,4,5.,{})
+        with self.assertRaisesRegex(ValueError, 'file list'):
+            restore(new,current,'png:changed')
+
     def test_saved_states(self):
         cfg, w = self.cfg, self.w
         out = self.root/'paths'
