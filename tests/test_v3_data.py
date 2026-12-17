@@ -9,7 +9,7 @@ import torch
 from PIL import Image
 
 from flowsb.config import parse
-from flowsb.data import Catalog, Evaluation, Negatives, Slice, Streams, loader
+from flowsb.data import Catalog, Evaluation, Negatives, Slice, Streams, loader, png_pools
 from flowsb.distributed import World
 from flowsb.index_ixi import index
 from flowsb.pilot import adjacent_pairs
@@ -53,8 +53,8 @@ class Data(unittest.TestCase):
             self.assertEqual([len(pool) for pool in c.pools().values()], [18,18])
             self.assertEqual([len(pool) for pool in c.pools('fit').values()], [15,15])
             self.assertEqual(c.pools()['B'][2].identity, ('P0','z',84))
-            x = Evaluation(c,'val',32)[0]
-            self.assertEqual(x['position'], 41)
+            x = Evaluation(root,'val',32)[0]
+            self.assertEqual(c.groups['val','A'][0].position, 41)
             self.assertTrue(torch.all(x['B'] > x['A']))
             with (root/'manifest.csv').open('a') as stream:
                 stream.write('test,other.png,P0,y,5\n')
@@ -137,7 +137,7 @@ class Data(unittest.TestCase):
             shards = [list(loader(data, World('cpu', i, 2)).sampler) for i in range(2)]
             self.assertFalse(set(shards[0]) & set(shards[1]))
             self.assertEqual(len(shards[0]),len(shards[1]))
-            self.assertEqual(len(Evaluation(c, 'val', 32)), 3)
+            self.assertEqual(len(Evaluation(root, 'val', 32)), 3)
             with (Path(root)/'manifest.csv').open('a') as f:
                 f.write('test,A,new.png,train1,z,8\n')
             with self.assertRaises(ValueError):
@@ -157,3 +157,23 @@ class Data(unittest.TestCase):
         (dc(x, y)+dt(x)).mean().backward()
         self.assertGreater(x.grad.abs().sum(), 0)
         self.assertTrue(all(p.grad is None for m in (dt, dc) for p in m.parameters()))
+
+    def test_independent_training_files_and_strict_eval_names(self):
+        with tempfile.TemporaryDirectory(dir='.') as folder:
+            root = Path(folder)
+            fixture(root)
+            (root/'trainB/0-0.png').rename(root/'trainB/unrelated.png')
+            pools, digest = png_pools(root, 'train')
+            cfg = parse('train', ['--size','32'])
+            data = Streams(pools, cfg, 1, auxiliary=True, pairs=True)
+            self.assertEqual(len(set(map(tuple, data.order.values()))), 4)
+            for i in range(len(data)):
+                sample = data[i]
+                for d in 'AB':
+                    self.assertEqual(sample[d+'_kind'], 'slice')
+                    self.assertFalse(torch.equal(sample[d], sample[d+'_neg']))
+                    self.assertEqual(sample[d+'_valid'], data.order[d,0][i] != data.order[d,1][i])
+            (root/'valB/0-0.png').rename(root/'valB/unrelated.png')
+            self.assertEqual(digest, png_pools(root,'train')[1])
+            with self.assertRaisesRegex(ValueError, 'filenames'):
+                Evaluation(root, 'val', 32)

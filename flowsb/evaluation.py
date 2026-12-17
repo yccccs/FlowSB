@@ -12,7 +12,7 @@ from util.evaluation import image_metrics, save_image
 from .data import Evaluation, seed_for
 from .distributed import amp, restore_rng, rng_state
 from .paths import sample_path, time_grid
-from .storage import write_json
+from .storage import progress, write_json
 
 
 def aggregate(rows):
@@ -24,28 +24,21 @@ def aggregate(rows):
 
 def summarize(rows):
     per_seed = defaultdict(list)
-    patients = defaultdict(list)
     for row in rows:
         key = row['direction'], row['seed']
         per_seed[key].append(row)
-        patients[key + (row['subject'],)].append(row)
-    by_patient = [dict(direction=d, seed=s, subject=p, slices=len(group), **aggregate(group))
-                  for (d, s, p), group in patients.items()]
     report = {}
     for (d, s), group in per_seed.items():
-        subjects = [r for r in by_patient if r['direction']==d and r['seed']==s]
-        report.setdefault(d, {})[str(s)] = dict(slices=len(group), patients=len(subjects),
-                                                slice_mean=aggregate(group), patient_mean=aggregate(subjects),
+        report.setdefault(d, {})[str(s)] = dict(slices=len(group), slice_mean=aggregate(group),
                                                 perfect=sum(math.isinf(r['PSNR']) for r in group))
     for seeds in report.values():
         stats = {}
-        for level in ('slice_mean', 'patient_mean'):
-            for metric in ('PSNR', 'SSIM'):
-                v = [s[level][metric] for s in seeds.values()]
-                stats[level+'/'+metric] = dict(mean=float(np.mean(v)),
-                                               std=float(np.std(v)) if np.isfinite(v).all() else None)
+        for metric in ('PSNR', 'SSIM'):
+            v = [s['slice_mean'][metric] for s in seeds.values()]
+            stats['slice_mean/'+metric] = dict(mean=float(np.mean(v)),
+                                              std=float(np.std(v)) if np.isfinite(v).all() else None)
         seeds['across_seeds'] = stats
-    return report, by_patient
+    return report
 
 
 def serial(obj):
@@ -67,23 +60,24 @@ def save_path(directory, states, target, info):
 
 
 @torch.no_grad()
-def evaluate(generators, cfg, catalog, phase, world, output, checkpoint,
+def evaluate(generators, cfg, root, phase, world, output, checkpoint,
              seeds, batch_size, workers, limit=0, save_count=None, mode='off'):
     previous = {k: g.training for k, g in generators.items()}
     state = rng_state(world.device)
-    data = Evaluation(catalog, phase, cfg.size, limit)
+    data = Evaluation(root, phase, cfg.size, limit)
+    world.agree(data.digest)
     indices = range(world.rank, len(data), world.size)
     stream = DataLoader(data, batch_size=batch_size, sampler=indices, num_workers=workers,
                         pin_memory=world.device.type == 'cuda', generator=torch.Generator().manual_seed(0))
     info = dict(N=cfg.num_timesteps, times=time_grid(cfg.num_timesteps).tolist(), tau=cfg.tau,
                 share_epsilon=cfg.share_epsilon, checkpoint=str(checkpoint), phase=phase,
                 metric_prediction_range=[-1, 1], raw='float32, unclipped', amp=mode,
-                manifest=catalog.digest, eval_seeds=seeds)
+                manifest=data.digest, eval_seeds=seeds)
     rows = []
     try:
         for net in generators.values():
             net.eval()
-        for batch in stream:
+        for batch in progress(stream, world, phase.capitalize()):
             for j, sample in enumerate(batch['sample']):
                 keep = save_count is None or int(batch['ordinal'][j]) < save_count
                 for direction, g in generators.items():
@@ -96,8 +90,7 @@ def evaluate(generators, cfg, catalog, phase, world, output, checkpoint,
                             final, states = sample_path(g, source, cfg, generator=rng, save=keep)
                         if not torch.isfinite(final).all():
                             raise FloatingPointError('Nonfinite final prediction for ' + sample)
-                        row = dict(sample=sample, subject=batch['subject'][j], axis=batch['axis'][j],
-                                   position=int(batch['position'][j]), direction=direction, seed=seed,
+                        row = dict(sample=sample, direction=direction, seed=seed,
                                    rng_seed=value, saved=keep, **image_metrics(final, target))
                         if keep:
                             save_path(output/direction/sample/str(seed), states, target, dict(info, **row))
@@ -111,13 +104,12 @@ def evaluate(generators, cfg, catalog, phase, world, output, checkpoint,
     expected = len(data)*len(seeds)*len(generators)
     if len(rows) != expected or len({(r['direction'], r['seed'], r['sample']) for r in rows}) != expected:
         raise ValueError('Missing or duplicate evaluation sample/seed')
-    report, patients = summarize(rows)
+    report = summarize(rows)
     if world.rank == 0:
         output.mkdir(exist_ok=True, parents=True)
-        for name, records in [('slices', rows), ('patients', patients)]:
-            with (output/(name+'.csv')).open('w', newline='', encoding='utf-8') as f:
-                writer = csv.DictWriter(f, fieldnames=list(records[0]))
-                writer.writeheader()
-                writer.writerows(records)
+        with (output/'slices.csv').open('w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
         write_json(output/'metrics.json', serial(dict(info, metrics=report)))
     return report

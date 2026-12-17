@@ -3,6 +3,7 @@ import math
 import sys
 import time
 from argparse import Namespace
+from itertools import islice
 from pathlib import Path
 
 import torch
@@ -10,12 +11,12 @@ from torch.utils.data import DataLoader
 
 from util.runtime import append_json
 from .config import parse
-from .data import Catalog, Streams, loader
+from .data import Streams, loader, png_pools
 from .distributed import World, environment, launch, restore_rng, rng_state, seed_all
 from .evaluation import evaluate, serial
 from .model import FlowSB
 from .objectives import source_loss
-from .storage import commit, directory, load, save, strip_module, write_json
+from .storage import commit, directory, load, progress, save, strip_module, write_json
 
 
 def snapshot(model, manifest, epoch, cursor, step, best, schedule):
@@ -33,7 +34,11 @@ def snapshot(model, manifest, epoch, cursor, step, best, schedule):
 def restore(model, ck, manifest):
     w = model.world
     if manifest != ck['manifest']:
-        raise ValueError('Cannot resume with a different manifest')
+        if not manifest.startswith('png:') or ck['manifest'].startswith('png:'):
+            raise ValueError('Cannot resume with a different training file list')
+        if not w.rank:
+            print('Legacy checkpoint: CSV digest cannot verify PNG file order. Check the training split.',
+                  file=sys.stderr, flush=True)
     model.nets.load_state_dict(strip_module(ck['model']))
     for key, update in model.updates.items():
         update.load_state_dict(ck['updates'][key])
@@ -98,23 +103,23 @@ def probe_dc(model, pools):
 def train(cfg, world, ck=None):
     out = directory(Path(cfg.checkpoints_dir)/cfg.name, world, ck is not None)
     machines = world.gather(environment(world, cfg.amp_mode))
-    catalog = Catalog(cfg.dataroot)
-    world.agree(catalog.digest)
-    model = FlowSB(cfg, world, catalog.digest, ck['pretraining'] if ck else None)
-    pools = catalog.pools()
+    pools, manifest = png_pools(cfg.dataroot, 'train')
+    world.agree(manifest)
+    # Scorer checkpoints may have been calibrated on another indexed train subset.
+    model = FlowSB(cfg, world, None, ck['pretraining'] if ck else None)
     length = min(map(len, pools.values())) // (world.size*cfg.batch_size)
     epoch0, cursor, step, best = 1, 0, 0, -math.inf
     schedule = {k: (max(0, cfg.epochs-(cfg.dc_freeze_epochs if k=='dc' else 0))*length,
                     cfg.decay_epochs*length) for k in model.updates}
     if ck:
-        epoch0, cursor, step, best, schedule = restore(model, ck, catalog.digest)
+        epoch0, cursor, step, best, schedule = restore(model, ck, manifest)
         if len(ck['rng']) != world.size:
             # Restart the current epoch under new shards, keeping the old LR budget.
             cursor = 0
         ck.clear()
     if not world.rank:
         write_json(out/f'config_{step}.json', dict(options=vars(cfg), machines=machines,
-                   manifest=catalog.digest, schedule=schedule, commit=commit(), margin=model.margin,
+                   manifest=manifest, schedule=schedule, commit=commit(), margin=model.margin,
                    pretraining=model.pretraining, batches_per_epoch=length))
     if cfg.max_steps and step >= cfg.max_steps:
         return
@@ -125,8 +130,11 @@ def train(cfg, world, ck=None):
                           (model.adapt(epoch) and cfg.dc_generated_ratio)), pairs=model.adapt(epoch),
                           flip=not cfg.no_flip)
         stream = loader(dataset, world, cursor)
+        total = min(length, cursor + cfg.max_steps-step) if cfg.max_steps else length
+        batches = progress(islice(stream, total-cursor), world, f'Train {epoch}/{cfg.epochs+cfg.decay_epochs}',
+                           initial=cursor, total=total)
         tic = time.perf_counter()
-        for i, batch in enumerate(stream, start=cursor+1):
+        for i, batch in enumerate(batches, start=cursor+1):
             step += 1
             data_s = time.perf_counter()-tic
             step_lr(model, schedule)
@@ -137,9 +145,6 @@ def train(cfg, world, ck=None):
             stats = summary(world.gather(log), cfg.batch_size)
             if not world.rank:
                 append_json(out/'train.jsonl', dict(step=step, epoch=epoch, cursor=i, **stats))
-                if step == 1 or step % cfg.print_freq == 0 or 'nonfinite' in stats:
-                    print('step', step, 'k', log['k'], 'G updates', log['G/updates'],
-                          'images/s', round(stats['images_s'], 2), stats.get('nonfinite', ''), flush=True)
             end = i == length
             stop = cfg.max_steps and step >= cfg.max_steps
             validate = cfg.val_freq and (end or stop or step % cfg.val_freq == 0)
@@ -150,7 +155,7 @@ def train(cfg, world, ck=None):
                 if not world.rank:
                     started = time.perf_counter()
                     results = evaluate({'AtoB':model.nets['G_AB'], 'BtoA':model.nets['G_BA']},
-                                       cfg, catalog, 'val', World(world.device),
+                                       cfg, cfg.dataroot, 'val', World(world.device),
                                        out/'validation'/f'step_{step}', f'{cfg.name}@step_{step}',
                                        cfg.eval_seeds, cfg.batch_size, cfg.num_workers, cfg.val_limit,
                                        0 if cfg.no_save_states else cfg.val_samples)
@@ -164,7 +169,7 @@ def train(cfg, world, ck=None):
                 best = max(score, best)
             latest = end or stop or (cfg.save_freq and step % cfg.save_freq == 0)
             if latest or improved:
-                payload = snapshot(model, catalog.digest, epoch+int(end), 0 if end else i, step, best, schedule)
+                payload = snapshot(model, manifest, epoch+int(end), 0 if end else i, step, best, schedule)
                 if not world.rank:
                     if improved:
                         save(out/'best.pt', payload)
@@ -172,9 +177,9 @@ def train(cfg, world, ck=None):
                         save(out/'latest.pt', payload)
                 del payload
                 world.barrier()
-            if stop:
-                return
             tic = time.perf_counter()
+        if cfg.max_steps and step >= cfg.max_steps:
+            return
         cursor = 0
 
 

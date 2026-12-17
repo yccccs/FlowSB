@@ -55,8 +55,10 @@ def audit(root):
             assert torch.equal(sample[d][0], expected)
     for phase in ('val', 'test'):
         if (phase, 'A') in catalog.groups or (phase, 'B') in catalog.groups:
-            evaluation = Evaluation(catalog, phase, cfg.size)
-            matches = sum(x.path.name == y.path.name for x, y in evaluation.rows)
+            evaluation = Evaluation(root, phase, cfg.size)
+            a, b = ({s.path.name: s.identity for s in catalog.groups[phase, d]} for d in 'AB')
+            assert a == b and len(a) == len(evaluation)
+            matches = sum(x.path.name in a and y.path.name in b for x, y in evaluation.rows)
             assert matches == len(evaluation)
             report[phase+'_matches'] = [len(evaluation), matches]
             evaluation[0]

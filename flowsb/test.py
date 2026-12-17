@@ -3,7 +3,6 @@ from argparse import Namespace
 from pathlib import Path
 
 from .config import parse
-from .data import Catalog
 from .distributed import environment, launch
 from .evaluation import evaluate
 from .storage import load, strip_module, write_json
@@ -26,17 +25,14 @@ def run(opt, world):
     cfg = Namespace(**checkpoint['options'])
     step = checkpoint['step']
     nets = generators(strip_module(checkpoint['model']), cfg, world.device, opt.direction)
-    catalog = Catalog(opt.dataroot)
-    if catalog.digest != checkpoint['manifest']:
-        raise ValueError('Evaluation must use the checked split used at training time')
     del checkpoint
     out = Path(opt.results_dir)/opt.name/(Path(opt.checkpoint).stem+f'_{step}')/opt.phase
-    report = evaluate(nets, cfg, catalog, opt.phase, world, out, opt.checkpoint, opt.eval_seeds,
-                      opt.batch_size, opt.num_workers, opt.num_test, 0 if opt.no_save_states else None,
-                      opt.amp_mode)
+    evaluate(nets, cfg, opt.dataroot, opt.phase, world, out, opt.checkpoint, opt.eval_seeds,
+             opt.batch_size, opt.num_workers, opt.num_test, 0 if opt.no_save_states else None,
+             opt.amp_mode)
     if not world.rank:
         write_json(out/'environment.json', machines)
-        print(report)
+        print('Metrics saved to', out/'metrics.json', flush=True)
 
 
 if __name__ == '__main__':

@@ -35,10 +35,11 @@ def source_loss(dc, groups, batch, cfg, ratio, world, logs):
         real.append(source_bce(p, n).mean())
         logs[d+'/real_pos'] = (p >= 0).float().mean()
         logs[d+'/real_neg'] = (n < 0).float().mean()
-        mask = torch.tensor([[v == kind for v in batch[d+'_kind']] for kind in NEGATIVE_KINDS],
+        kinds = ('slice',) if batch[d+'_kind'][0] == 'slice' else NEGATIVE_KINDS
+        mask = torch.tensor([[v == kind for v in batch[d+'_kind']] for kind in kinds],
                             device=world.device)
         counts = world.sum(torch.stack([mask.sum(1), ((n < 0) & mask).sum(1)])).float()
-        for i, kind in enumerate(NEGATIVE_KINDS):
+        for i, kind in enumerate(kinds):
             logs[d+'/'+kind+'_count'] = counts[0, i]
             logs[d+'/'+kind+'_correct'] = counts[1, i]
     real = torch.stack(real).mean()

@@ -2,13 +2,24 @@
 import inspect
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import torch
+from tqdm import tqdm
+
+
+def progress(stream, world, label, **kwargs):
+    tty = sys.stderr.isatty()
+    return tqdm(stream, desc=label, disable=world.rank != 0, dynamic_ncols=True, ascii=True,
+                mininterval=.5 if tty else 60., position=None if tty else 0, **kwargs)
 
 
 def commit():
-    result = subprocess.run(['git', 'rev-parse', 'HEAD'], text=True, capture_output=True)
+    try:
+        result = subprocess.run(['git', 'rev-parse', 'HEAD'], text=True, capture_output=True)
+    except FileNotFoundError:  # Minimal compute images may ship without git.
+        return 'unversioned'
     return result.stdout.strip() or 'unversioned'
 
 

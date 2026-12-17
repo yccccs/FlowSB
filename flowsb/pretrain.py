@@ -13,7 +13,7 @@ from .config import parse
 from .data import NEGATIVE_KINDS, Catalog, Streams, loader, seed_for
 from .distributed import Update, amp, environment, launch, restore_rng, rng_state, seed_all
 from .scorers import Modality, SameSource, augment, pair_logits, source_bce
-from .storage import directory, load, save, strip_module, write_json
+from .storage import directory, load, progress, save, strip_module, write_json
 
 
 def scorer(cfg):
@@ -24,8 +24,8 @@ def pretrained(path, name, catalog_digest):
     if not path:
         raise ValueError(f'Active {name} losses require --{name}_pretrain_checkpoint')
     ck = load(path, name)
-    if ck['manifest'] != catalog_digest:
-        raise ValueError('Pretraining and main training require the same checked data partition')
+    if catalog_digest is not None and ck['manifest'] != catalog_digest:
+        raise ValueError('Scorer diagnostics require the original pretraining partition')
     net = scorer(Namespace(**ck['options']))
     net.load_state_dict(strip_module(ck['model']))
     return net.eval().requires_grad_(False), dict(holdout=ck['holdout'], epoch=ck['epoch'],
@@ -39,12 +39,13 @@ def describe(scores):
 
 
 @torch.no_grad()
-def evaluate(net, pools, cfg, world):
+def evaluate(net, pools, cfg, world, phase='holdout'):
     state = rng_state(world.device)
     net.eval()
     data = Streams(pools, cfg, 0, pairs=cfg.scorer == 'dc', evaluation=True)
     scores = defaultdict(list)
-    for batch in loader(data, world, training=False):
+    stream = loader(data, world, training=False)
+    for batch in progress(stream, world, f'{cfg.scorer.upper()} {phase}'):
         for d in 'AB':
             if d not in batch:
                 continue
@@ -75,20 +76,30 @@ def evaluate(net, pools, cfg, world):
 
 
 def run(cfg, world, ck):
-    catalog = Catalog(cfg.dataroot)
+    catalog = Catalog(cfg.dataroot, train_only=True)
     world.agree(catalog.digest)
     pools, held = [catalog.pools(k, cfg.holdout, cfg.split_seed) for k in ('fit', 'holdout')]
+    # Share only the train split. Each scorer gets the RNG, optimizer and checkpoint
+    # it would have had when invoked separately.
+    for name in (('dt', 'dc') if cfg.scorer == 'both' else (cfg.scorer,)):
+        seed_all(cfg.seed + world.rank)
+        task = Namespace(**dict(vars(cfg), scorer=name))
+        fit(task, world, ck, catalog.digest, pools, held)
+        world.barrier()
+
+
+def fit(cfg, world, ck, manifest, pools, held):
     out = directory(Path(cfg.checkpoints_dir) / cfg.name / cfg.scorer, world, ck is not None)
     machines = world.gather(environment(world, cfg.amp_mode))
     if not world.rank:
         counts = {k: {d: [len(rows), len({s.subject for s in rows})] for d, rows in group.items()}
                   for k, group in [('fit', pools), ('holdout', held)]}
         write_json(out/'config.json', dict(options=vars(cfg), machines=machines,
-                                          manifest=catalog.digest, slices_patients=counts))
+                                          manifest=manifest, slices_patients=counts))
     net = scorer(cfg).to(world.device)
     update = Update(net.parameters(), cfg, world)
     if ck:
-        if ck['manifest'] != catalog.digest:
+        if ck['manifest'] != manifest:
             raise ValueError('Pretraining partition changed')
         net.load_state_dict(strip_module(ck['model']))
         update.load_state_dict(ck['update'])
@@ -101,7 +112,7 @@ def run(cfg, world, ck):
         dataset = Streams(pools, cfg, epoch, pairs=cfg.scorer == 'dc', adjacent=not cfg.no_adjacent)
         totals = torch.zeros(3, device=world.device)
         by_kind = torch.zeros(len(NEGATIVE_KINDS), 2, device=world.device)
-        for batch in loader(dataset, world):
+        for batch in progress(loader(dataset, world), world, f'{cfg.scorer.upper()} {epoch}/{cfg.epochs}'):
             a, b = [batch[d].to(world.device, non_blocking=True) for d in 'AB']
             update.clear()
             with amp(cfg.amp_mode):
@@ -136,13 +147,12 @@ def run(cfg, world, ck):
                 in zip(NEGATIVE_KINDS, world.sum(by_kind).tolist()) if n}
         if not world.rank:
             append_json(out/'train.jsonl', record)
-            print(cfg.scorer, epoch, round(loss/count, 5), metrics, flush=True)
             write_json(out/'holdout_scores.json', scores)
             save(out/'latest.pt', dict(kind=cfg.scorer, model=net.state_dict(), options=vars(cfg),
-                                        manifest=catalog.digest, epoch=epoch, update=update.state_dict(),
+                                        manifest=manifest, epoch=epoch, update=update.state_dict(),
                                         holdout=metrics, rng=states))
         world.barrier()
-    metrics, scores = evaluate(net, pools, cfg, world)
+    metrics, scores = evaluate(net, pools, cfg, world, 'fit scores')
     if not world.rank:
         write_json(out/'fit_scores.json', dict(metrics=metrics, scores=scores))
 

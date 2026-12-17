@@ -1,11 +1,11 @@
-"""Manifest based splitting. Only Evaluation ever joins A and B by identity."""
+"""Indexed pretraining, independent PNG streams and filename-matched evaluation."""
 import csv
 import hashlib
 import random
 from bisect import bisect_left
 from collections import defaultdict
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 import numpy as np
 import torch
@@ -20,9 +20,9 @@ def seed_for(*parts):
 
 class Slice(NamedTuple):
     path: Path
-    subject: str
-    axis: str
-    position: int
+    subject: Optional[str] = None
+    axis: Optional[str] = None
+    position: Optional[int] = None
 
     @property
     def identity(self):
@@ -36,8 +36,22 @@ class Slice(NamedTuple):
             return torch.from_numpy(np.array(im, dtype=np.float32))[None].div_(127.5).sub_(1)
 
 
+def png_pools(root, phase):
+    """Only enumerate the requested split. The digest is independent of the mount point."""
+    pools = {}
+    digest = hashlib.sha256()
+    for d in 'AB':
+        folder = Path(root) / (phase+d)
+        rows = pools[d] = [Slice(p) for p in sorted(folder.glob('*.png'))]
+        if not rows:
+            raise FileNotFoundError(f'No PNG slices in {folder}')
+        for row in rows:
+            digest.update(f'{phase}{d}/{row.path.name}\0'.encode())
+    return pools, 'png:' + digest.hexdigest()
+
+
 class Catalog:
-    def __init__(self, root):
+    def __init__(self, root, train_only=False):
         root = Path(root)
         manifest = root.with_name(root.name + '.slices.csv')
         if not manifest.exists():
@@ -60,6 +74,8 @@ class Catalog:
                 subject, axis = row['subject'], row['axis']
                 if not subject or not axis or patients.setdefault(subject, phase) != phase:
                     raise ValueError('Missing metadata or patient leakage across splits')
+                if train_only and phase != 'train':
+                    continue
                 position = int(row['source_slice_index' if append else 'position'])
                 # APPEND lists both registered exports on one row. Only domain-local IDs
                 # enter the sampler. No cross-modal lookup is used to draw an example.
@@ -140,9 +156,15 @@ class Streams(Dataset):
                  adjacent=True):
         self.cfg, self.epoch, self.pools = cfg, epoch, pools
         self.flip, self.auxiliary, self.evaluation = flip, auxiliary, evaluation
-        self.negatives = {d: Negatives(rows, adjacent) for d, rows in pools.items()} if pairs else {}
+        self.pairs = pairs
+        self.negatives = {}
         self.order = {}
         for d, rows in pools.items():
+            if pairs:
+                if len(rows) < 2:
+                    raise ValueError('DC needs at least two slices per domain')
+                if rows[0].subject is not None:
+                    self.negatives[d] = Negatives(rows, adjacent)
             for stream in range(1+int(auxiliary)):
                 indices = list(range(len(rows)))
                 random.Random(seed_for(cfg.seed, epoch, d, stream)).shuffle(indices)
@@ -156,7 +178,8 @@ class Streams(Dataset):
         for d, rows in self.pools.items():
             if i >= len(rows):  # Only unequal, non-padded pretraining holdouts.
                 continue
-            x = rows[self.order[d, 0][i]]
+            index = self.order[d, 0][i]
+            x = rows[index]
             rng = random.Random(seed_for(self.cfg.seed, self.epoch, d, i, 'view'))
             flip = self.flip and rng.random() < .5
             result[d] = x.read(self.cfg.size, flip)
@@ -164,9 +187,14 @@ class Streams(Dataset):
             if self.auxiliary:
                 aux = rows[self.order[d, 1][i]]
                 result[d+'_aux'] = aux.read(self.cfg.size, flip)
-                result[d+'_valid'] = x.identity != aux.identity and x.axis == aux.axis
-            if self.negatives:
-                other, kind = self.negatives[d].choose(x, rng)
+                result[d+'_valid'] = x.path != aux.path and x.axis == aux.axis
+            if self.pairs:
+                if d in self.negatives:
+                    other, kind = self.negatives[d].choose(x, rng)
+                else:
+                    # Uniform over other real slices of this modality, without inferring patient IDs.
+                    j = rng.randrange(len(rows)-1)
+                    other, kind = rows[j + (j >= index)], 'slice'
                 result[d+'_neg'] = other.read(self.cfg.size, flip)
                 result[d+'_kind'] = kind
         return result
@@ -187,13 +215,14 @@ def loader(dataset, world, start=0, training=True):
 
 
 class Evaluation(Dataset):
-    def __init__(self, catalog, phase, size, limit=0):
+    def __init__(self, root, phase, size, limit=0):
         if phase not in ('val', 'test'):
             raise ValueError('Pairing is restricted to evaluation')
-        a, b = ({s.identity: s for s in catalog.groups[phase, d]} for d in 'AB')
-        if not a or a.keys() != b.keys():
-            raise ValueError('Evaluation needs aligned references with matching metadata')
-        self.rows = [(a[key], b[key]) for key in sorted(a)[:limit or None]]
+        pools, self.digest = png_pools(root, phase)
+        a, b = pools['A'], pools['B']
+        if [x.path.name for x in a] != [x.path.name for x in b]:
+            raise ValueError('Evaluation requires matching A/B filenames')
+        self.rows = list(zip(a[:limit or None], b[:limit or None]))
         self.size = size
 
     def __len__(self):
@@ -201,5 +230,4 @@ class Evaluation(Dataset):
 
     def __getitem__(self, i):
         a, b = self.rows[i]
-        return dict(A=a.read(self.size), B=b.read(self.size), subject=a.subject, axis=a.axis,
-                    position=a.position, sample=a.path.stem, ordinal=i)
+        return dict(A=a.read(self.size), B=b.read(self.size), sample=a.path.stem, ordinal=i)

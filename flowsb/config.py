@@ -22,7 +22,7 @@ def parse(task, args=None):
         add('--checkpoints_dir', default='checkpoints')
         add('--resume')
     if task == 'pretrain':
-        add('scorer', choices=['dt', 'dc'])
+        add('scorer', nargs='?', choices=['both', 'dt', 'dc'], default='both')
         add('--width', type=int, default=16)
         add('--depth', type=int, default=4)
         add('--holdout', type=float, default=.2)
@@ -61,6 +61,8 @@ def parse(task, args=None):
         add('--dt_pretrain_checkpoint')
         add('--dc_pretrain_checkpoint')
     cfg = p.parse_args(args)
+    if task == 'pretrain' and cfg.scorer == 'both' and cfg.resume:
+        p.error('Specify dt or dc when resuming an individual checkpoint')
     if cfg.batch_size < 1 or (task != 'test' and (cfg.epochs < 1 or cfg.size < 32)):
         p.error('Need a positive batch size, at least one epoch and images >= 32')
     if task == 'pretrain' and (not 0 < cfg.holdout < 1 or cfg.width < 4 or cfg.width % 4 or cfg.depth < 1):

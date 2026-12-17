@@ -88,7 +88,7 @@ def exercise(world, cfg, root=None):
     assert 'AB/f/queue/online' in r
     if root:
         for limit in (1,3):
-            metrics = evaluate({'AtoB':m.nets['G_AB']},cfg,catalog,'val',world,
+            metrics = evaluate({'AtoB':m.nets['G_AB']},cfg,root,'val',world,
                                Path(root)/str(limit),'smoke',[5],2,0,limit)
             assert metrics['AtoB']['5']['slices'] == limit
     # Capture a real rank0 payload, with the RNG of every process.
@@ -123,9 +123,11 @@ def full_run(world, root):
     args = ['--size','32','--device','cpu','--dataroot',root,'--checkpoints_dir',root,
             '--name','run','--batch_size','2']
     out = Path(root)/'run'
-    for kind in ('dt','dc'):
-        config = parse('pretrain',[kind,*args,'--width','4','--depth','2','--epochs','1'])
-        pretrain(config,world,None)
+    config = parse('pretrain',[*args,'--width','4','--depth','2','--epochs','1'])
+    pretrain(config,world,None)
+    if not world.rank:
+        (Path(root)/'manifest.csv').rename(Path(root)/'inactive.csv')
+    world.barrier()
     cfg = tiny([*args,'--dt_pretrain_checkpoint',str(out/'dt/latest.pt'),
                '--dc_pretrain_checkpoint',str(out/'dc/latest.pt'),'--max_steps','5',
                '--val_freq','3','--save_freq','3'])
@@ -133,6 +135,7 @@ def full_run(world, root):
     with (out/'train.jsonl').open() as f:
         records = [json.loads(line) for line in f]
     assert len(records)==5 and records[-1]['G/updates']==5 and records[-1]['dc/updates']==1
+    assert records[-1]['dc/A/slice_count'] == 4
     with (out/'validation.jsonl').open() as f:
         last = json.loads(f.readlines()[-1])
     assert last['metrics']['BtoA']['0']['slices']==3 and last['dc_train_probe']
