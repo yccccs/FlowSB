@@ -1,6 +1,7 @@
 """CPU/Gloo unittest or torchrun -m tests.test_v3_distributed on CUDA/NCCL."""
 import os
 import json
+import sys
 import tempfile
 import unittest
 from datetime import timedelta
@@ -161,7 +162,7 @@ class Distributed(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    cfg = tiny(['--device','cuda','--amp_mode',os.getenv('FLOWSB_AMP','off')])
+    cfg = tiny(['--device','cuda','--amp_mode',os.getenv('FLOWSB_AMP','off'), *sys.argv[1:]])
     with launch(cfg) as world:
         print(environment(world,cfg.amp_mode),flush=True)
         exercise(world,cfg)

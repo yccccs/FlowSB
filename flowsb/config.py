@@ -1,11 +1,13 @@
 """Initial research settings, not tuned hyperparameters."""
 import argparse
+import os
 
 
 def parse(task, args=None):
     p = argparse.ArgumentParser(description='FlowSB V3 ' + task,
                                 formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     add = p.add_argument
+    add('--local-rank', '--local_rank', type=int, help=argparse.SUPPRESS)
     add('--device', choices=['cuda', 'cpu'], default='cuda')
     add('--dataroot', default='dataset/IXI_APPEND')
     add('--name', default='flowsb_v3')
@@ -61,6 +63,9 @@ def parse(task, args=None):
         add('--dt_pretrain_checkpoint')
         add('--dc_pretrain_checkpoint')
     cfg = p.parse_args(args)
+    local = vars(cfg).pop('local_rank')
+    if local is not None:
+        os.environ.setdefault('LOCAL_RANK', str(local))
     if task == 'pretrain' and cfg.scorer == 'both' and cfg.resume:
         p.error('Specify dt or dc when resuming an individual checkpoint')
     if cfg.batch_size < 1 or (task != 'test' and (cfg.epochs < 1 or cfg.size < 32)):

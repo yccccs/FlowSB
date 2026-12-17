@@ -3,6 +3,8 @@ import hashlib
 import os
 import platform
 import random
+import shutil
+import socket
 import subprocess
 import time
 from contextlib import contextmanager, nullcontext
@@ -11,6 +13,32 @@ from datetime import timedelta
 import numpy as np
 import torch
 import torch.distributed as dist
+
+
+def configure_platform():
+    """Choose the transport policy before CUDA/NCCL setup. Slurm alone says nothing about P2P."""
+    site = os.getenv('FLOWSB_PLATFORM', 'auto').lower()
+    if site == 'auto':
+        cluster = os.getenv('SLURM_CLUSTER_NAME', '').lower()
+        # The SEU agent reported gpu07.seu.hpc while Slurm listed only gpu07.
+        hosts = (socket.getfqdn(), platform.node(), os.getenv('SLURMD_NODENAME', ''),
+                 os.getenv('SLURM_SUBMIT_HOST', ''))
+        seu = cluster in ('seu', 'seu.hpc', 'seu-hpc', 'seu_hpc') or any(
+            host.lower().rstrip('.').endswith(('.seu.hpc', '.seu.edu.cn')) for host in hosts)
+        site = 'seu' if seu else 'generic'
+    if site == 'seu':
+        os.environ.setdefault('NCCL_P2P_DISABLE', '1')
+    elif site != 'generic':
+        raise ValueError('FLOWSB_PLATFORM must be auto, seu or generic')
+    return site
+
+
+def check_gpus(count):
+    if (os.getenv('SLURM_JOB_ID') or os.getenv('SLURM_JOBID')) and not os.getenv('CUDA_VISIBLE_DEVICES'):
+        raise RuntimeError('Slurm job has no CUDA_VISIBLE_DEVICES. Check the allocation inside the container.')
+    visible = torch.cuda.device_count()
+    if count > visible:
+        raise RuntimeError(f'Need {count} visible GPUs, found {visible}. Check CUDA_VISIBLE_DEVICES.')
 
 
 def seed_all(seed):
@@ -181,10 +209,14 @@ class World:
 
 @contextmanager
 def launch(cfg):
+    site = configure_platform()
     rank, size, local = (int(os.getenv(k, v)) for k, v in
                          [('RANK', '0'), ('WORLD_SIZE', '1'), ('LOCAL_RANK', '0')])
     cuda = cfg.device == 'cuda'
     if cuda:
+        if local < 0 or (size > 1 and 'LOCAL_RANK' not in os.environ):
+            raise ValueError('Distributed CUDA workers need a valid LOCAL_RANK')
+        check_gpus(max(local+1, int(os.getenv('LOCAL_WORLD_SIZE', '1'))))
         if not cfg.fast_kernels:
             os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
         torch.use_deterministic_algorithms(not cfg.fast_kernels)
@@ -197,8 +229,19 @@ def launch(cfg):
                                   not getattr(torch.cuda, 'is_bf16_supported', lambda: False)()):
         raise ValueError('BF16 requires supported hardware, runtime and kernel tests')
     world = World(f'cuda:{local}' if cuda else 'cpu', rank, size)
+    backend = 'nccl' if cuda else 'gloo'
+    if not rank:
+        keys = ('SLURM_CLUSTER_NAME', 'SLURM_JOB_ID', 'CUDA_VISIBLE_DEVICES', 'MASTER_ADDR', 'MASTER_PORT',
+                'NCCL_P2P_DISABLE', 'NCCL_SHM_DISABLE', 'NCCL_IB_DISABLE', 'NCCL_DEBUG')
+        settings = ' '.join(f'{k}={os.getenv(k, "unset")}' for k in keys)
+        gpu = torch.cuda.get_device_name() if cuda else 'none'
+        nccl = torch.cuda.nccl.version() if cuda and dist.is_nccl_available() else 'n/a'
+        print(f'[FlowSB] platform={site} host={platform.node()} python={platform.python_version()} '
+              f'torch={torch.__version__} gpu={gpu} nccl={nccl} '
+              f'cuda={torch.version.cuda} device={world.device} backend={backend if size > 1 else "single"} '
+              f'world_size={size} local_rank={local} threads={torch.get_num_threads()} {settings}', flush=True)
     if size > 1:
-        dist.init_process_group('nccl' if cuda else 'gloo', timeout=timedelta(minutes=cfg.timeout_minutes))
+        dist.init_process_group(backend, timeout=timedelta(minutes=cfg.timeout_minutes))
     try:
         world.agree(vars(cfg))
         seed_all(cfg.seed + rank)
@@ -255,15 +298,18 @@ class Update:
 def environment(world, mode):
     info = dict(python=platform.python_version(), torch=str(torch.__version__), cuda=torch.version.cuda,
                 device=str(world.device), backend=dist.get_backend() if world.size > 1 else 'single',
-                amp=mode, tf32=False)
+                amp=mode, tf32=False, rank=world.rank, world_size=world.size, host=platform.node(),
+                nccl_p2p_disable=os.getenv('NCCL_P2P_DISABLE'), visible=os.getenv('CUDA_VISIBLE_DEVICES'))
     if world.device.type == 'cuda':
         caps = torch.cuda.get_device_capability()
         arch = torch.cuda.get_arch_list()
+        smi = shutil.which('nvidia-smi')
+        drivers = subprocess.run([smi, '--query-gpu=driver_version', '--format=csv,noheader'],
+                                 text=True, capture_output=True).stdout.splitlines() if smi else []
         info.update(gpu=torch.cuda.get_device_name(), capability=caps, arch_list=arch,
                     exact_sm=('sm_%d%d' % caps) in arch, cudnn=torch.backends.cudnn.version(),
                     nccl=torch.cuda.nccl.version() if dist.is_nccl_available() else None,
-                    driver=subprocess.check_output(['nvidia-smi', '--query-gpu=driver_version',
-                                                    '--format=csv,noheader'], text=True).splitlines()[0])
+                    driver=drivers[0] if drivers else None)
         with amp(mode):
             layer = torch.nn.Conv2d(4, 8, 3).to(world.device)
             result = layer(torch.ones(1, 4, 16, 16, device=world.device))
