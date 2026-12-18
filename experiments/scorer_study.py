@@ -187,12 +187,16 @@ def epoch_indices(rows, cfg, epoch, policy):
     return main, other, kinds
 
 
-def fit(rows, images, cfg, world, name, out, policy=None):
+def fit(rows, images, cfg, world, name, out, policy=None, *, init_seed=None, view_seed=None):
     if policy is None:
         policy = POLICIES[cfg.scorer][name]
-    seed_all(cfg.seed)
-    rng, spatial = [torch.Generator(device=world.device).manual_seed(seed_for(cfg.seed,k))
+    init_seed = cfg.seed if init_seed is None else init_seed
+    view_seed = cfg.seed if view_seed is None else view_seed
+    seed_all(view_seed)
+    rng, spatial = [torch.Generator(device=world.device).manual_seed(seed_for(view_seed,k))
                     for k in ('style','spatial')]
+    # Scorer weights are initialized on CPU. Preserve all CUDA augmentation draws.
+    torch.default_generator.manual_seed(init_seed)
     net = scorer(cfg).to(world.device)
     update = Update(net.parameters(), cfg, world)
     log = []
@@ -225,6 +229,7 @@ def fit(rows, images, cfg, world, name, out, policy=None):
         print(cfg.scorer,name,cfg.seed,epoch,round(loss/count,4),round(correct/count,4),flush=True)
         torch.save(net.state_dict(),out/f'epoch{epoch}.pt')
         write_json(out/'fit.json',dict(options=vars(cfg),policy=policy._asdict(),log=log,
+                                       init_seed=init_seed,view_seed=view_seed,
                                        commit=commit(),cohort=cohort_digest(rows)))
 
 

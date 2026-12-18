@@ -44,7 +44,14 @@ python -m experiments.factor_eval --task dt --phase confirm --pause 2
 python -m experiments.factor_eval --task dc --phase confirm --pause 5
 python -m experiments.factor_report confirm
 python -m experiments.factor_plot
+python -m experiments.factor_seeds --pause 3
 python -m unittest tests.test_factorial tests.test_scorer_study
 ```
 
 数据构造和试验代码见 [factorial.py](../experiments/factorial.py)、[scorer_study.py](../experiments/scorer_study.py)，压力测试见 [factor_eval.py](../experiments/factor_eval.py)，选择和统计见 [factor_report.py](../experiments/factor_report.py)。第一批种子 0 的 DC 训练在脚本提交前启动，拟合日志内 commit 是写入当时仓库 HEAD。复现用包含这些实验脚本的提交，不能只检出日志中的前一版本。训练中的 `holdout` 等通用配置未参与这套固定划分。
+
+## 追加的 DT 随机性诊断
+
+看到种子 2 在两组人群中失分后，另做[种子交叉实验](../experiments/factor_seeds.py)。仅使用拟合组和筛选组，不重选配置，不能作为第二次独立复核。对 rich、rich_log 两种方案，各自将 CPU 网络初始化、按模态打乱的切片顺序、GPU 增强随机流三个种子独立设为 0 或 2。相同 GPU 增强流保证相同批次位置使用相同的扰动抽样。打乱顺序会同时改变每张图实际遇到的增强。
+
+每种方案保留全 0、全 2 的原轨迹，另拟合六个混合组合。每轮只在筛选组看原图、T1 的 Gamma 1.4、T2 的 Gamma .65 和相反方向扰动的 AUROC。重读原轨迹第 4、8 轮时逐元素核对已有评分。每个因素的 2 减 0 主效应在其余两项的四种组合上求均值。训练轮次共享同一条轨迹，两档随机种子由观察结果选出，均不构成额外的独立重复。单卡运行，改用其他目录时指定 `--root` 和目标 CSV 路径 `--out`。

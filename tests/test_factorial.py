@@ -19,6 +19,10 @@ def example():
 
 
 class Factorial(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        torch.set_num_threads(1)
+
     def test_no_reuse(self):
         names = {f'{i}-{site}-0' for i in range(170) for site in ('Guys','HH','IOP')}
         groups, used = split_people(names)

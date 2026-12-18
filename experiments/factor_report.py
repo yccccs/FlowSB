@@ -262,6 +262,7 @@ def metadata(root):
     config = dict(seeds=[0,1,2],checkpoints=[4,8], gamma_ranges=dict(rich=(.75,1.25),**GAMMA_RANGES))
     for task,arms in ARMS.items():
         config[task] = {k:read(root/f'{task}_{k}.json') for k in ('fit','screen','confirm')}
+        del config[task]['fit']['environment']['host']
         config[task]['training'] = {name:[read(root/task/name/str(seed)/'fit.json')
                                           for seed in range(3)] for name in arms}
     for stage in ('fit','screen','confirm'):
