@@ -109,7 +109,7 @@ NEGATIVE_KINDS = ('adjacent', 'layer', 'patient')
 
 
 class Negatives:
-    """One negative per anchor, uniform over the available same-domain categories."""
+    """Sample within the same domain and plane, using only available categories."""
     def __init__(self, rows, adjacent=True):
         self.adjacent = adjacent
         self.by_patient = defaultdict(list)
@@ -123,7 +123,7 @@ class Negatives:
             stack.sort(key=lambda s: s.position)
             self.positions[key] = [s.position for s in stack]
 
-    def choose(self, x, rng):
+    def choose(self, x, rng, adjacent_rate=None):
         key = x.axis, x.subject
         own, positions = self.by_patient[key], self.positions[key]
         patients = self.by_axis[x.axis]
@@ -140,7 +140,11 @@ class Negatives:
             choices.append('patient')
         if not choices:
             raise ValueError('No verified within-domain negative for this plane')
-        kind = rng.choice(choices)
+        if adjacent_rate is not None and len(choices) > 1 and 'adjacent' in choices:
+            choices.remove('adjacent')
+            kind = 'adjacent' if rng.random() < adjacent_rate else rng.choice(choices)
+        else:
+            kind = rng.choice(choices)
         if kind == 'adjacent':
             return rng.choice(own[lo:i] + own[i+1:hi]), kind
         if kind == 'layer':
@@ -156,10 +160,11 @@ class Negatives:
 
 class Streams(Dataset):
     def __init__(self, pools, cfg, epoch, auxiliary=False, pairs=False, flip=False, evaluation=False,
-                 adjacent=True):
+                 adjacent=True, adjacent_rate=None):
         self.cfg, self.epoch, self.pools = cfg, epoch, pools
         self.flip, self.auxiliary, self.evaluation = flip, auxiliary, evaluation
         self.pairs = pairs
+        self.adjacent_rate = adjacent_rate
         self.negatives = {}
         self.order = {}
         for d, rows in pools.items():
@@ -193,7 +198,7 @@ class Streams(Dataset):
                 result[d+'_valid'] = x.path != aux.path and x.axis == aux.axis
             if self.pairs:
                 if d in self.negatives:
-                    other, kind = self.negatives[d].choose(x, rng)
+                    other, kind = self.negatives[d].choose(x, rng, self.adjacent_rate)
                 else:
                     # Uniform over other real slices of this modality, without inferring patient IDs.
                     j = rng.randrange(len(rows)-1)

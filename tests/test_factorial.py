@@ -1,3 +1,4 @@
+import random
 import unittest
 from pathlib import Path
 
@@ -7,10 +8,10 @@ import torch
 from experiments.factor_report import dc_metrics, dt_metrics, ci
 from experiments.factorial import DC, DT, split_people
 from experiments.factor_eval import dc_panel, dt_panel, match_mean
-from experiments.scorer_study import epoch_indices, gamma_view, jitter_offsets, view
+from experiments.scorer_study import dc_logits, epoch_indices, gamma_view, jitter_offsets, view
 from flowsb.config import parse
-from flowsb.data import Slice
-from flowsb.scorers import augment
+from flowsb.data import Negatives, Slice
+from flowsb.scorers import augment, pair_logits, rich_log
 
 
 def example():
@@ -49,6 +50,34 @@ class Factorial(unittest.TestCase):
             self.assertTrue(torch.equal(offsets(1,p).any(1),offsets(2,p).any(1)))
         a,b = offsets(2,.25),offsets(2,2/3)
         self.assertTrue(torch.equal(a[a.any(1)],b[a.any(1)]))
+
+    def test_production_views_match_r2_and_rich_log(self):
+        x = torch.linspace(-1.,1.,32*16*16).reshape(32,1,16,16)
+        negative = x.flip(0)
+        torch.manual_seed(31)
+        expected = view(x,'rich_log',None)
+        torch.manual_seed(31)
+        self.assertTrue(torch.equal(rich_log(x),expected))
+        def pairs(a,b):
+            return torch.cat([a,b],1)
+        torch.manual_seed(17)
+        expected = dc_logits(pairs,x,negative,DC['r2p67a75'],None,None)
+        torch.manual_seed(17)
+        actual = pair_logits(pairs,x,negative,r2=True)
+        for a,b in zip(actual,expected):
+            self.assertTrue(torch.equal(a,b))
+
+    def test_r2_negative_mix_and_missing_categories(self):
+        rows = example()['A']
+        rng = random.Random(57)
+        sampler = Negatives(rows)
+        kinds = [sampler.choose(rows[0],rng,.75)[1] for _ in range(10000)]
+        for kind,rate in [('adjacent',.75),('patient',.125),('layer',.125)]:
+            self.assertAlmostEqual(kinds.count(kind)/len(kinds),rate,delta=.015)
+        self.assertEqual(Negatives(rows[:2]).choose(rows[0],rng,.75)[1],'adjacent')
+        self.assertEqual(Negatives(rows[:4:2]).choose(rows[0],rng,.75)[1],'layer')
+        control = Negatives(rows,adjacent=False)
+        self.assertEqual({control.choose(rows[0],rng,.75)[1] for _ in range(100)}, {'patient','layer'})
 
     def test_gamma_reuses_all_other_draws(self):
         x = torch.linspace(-1.,1.,256).reshape(4,1,8,8)

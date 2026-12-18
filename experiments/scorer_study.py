@@ -14,7 +14,7 @@ from flowsb.data import Catalog, Negatives, Streams, seed_for
 from flowsb.config import parse
 from flowsb.distributed import Update, environment, launch, seed_all
 from flowsb.pretrain import scorer
-from flowsb.scorers import augment, source_bce
+from flowsb.scorers import augment, jitter_offsets, source_bce, translate
 from flowsb.storage import commit, write_json
 
 
@@ -88,26 +88,6 @@ def select(catalog, split, groups=None):
 def cohort_digest(rows):
     keys = [(d,s.path.name,*s.identity) for d in 'AB' for s in rows[d]]
     return hashlib.sha256(repr(keys).encode()).hexdigest()
-
-
-def translate(x, offsets):
-    """Integer (dx,dy) translation with reflected edges. No interpolated pixels."""
-    h, w = x.shape[-2:]
-    def indices(n, shift):
-        idx = (torch.arange(n,device=x.device)[None] - shift[:,None]).abs()
-        return torch.minimum(idx, 2*(n-1)-idx)
-    cols, rows = indices(w, offsets[:,0]), indices(h, offsets[:,1])
-    idx = rows[:,:,None]*w + cols[:,None,:]
-    return x.flatten(2).gather(2, idx.flatten(1)[:,None]).view_as(x)
-
-
-def jitter_offsets(n, radius, device, rng, probability):
-    # Retain a fraction exactly aligned. Otherwise draw on the nonzero integer square.
-    side = 2*radius+1
-    ids = torch.randint(side**2-1, (n,), device=device, generator=rng)
-    ids += (ids >= side**2//2).long()
-    xy = torch.stack([ids % side, torch.div(ids, side, rounding_mode='trunc')], 1) - radius
-    return xy * (torch.rand((n,1), device=device, generator=rng) >= 1-probability)
 
 
 # Follow-up DT arms. Both modalities use exactly the same transform law.

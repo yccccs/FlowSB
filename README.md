@@ -1,8 +1,6 @@
 # FlowSB V3
 
-[DC 位移分离实验与 DT 模态不对称性](reports/V3_FACTORIAL.md) · [复现方法](reports/V3_FACTORIAL_METHODS.md) · [测试记录](reports/v3_factorial/unittest.log)。独立研究使用预配准 IXI_APPEND 训练子集，未替换正式默认策略。
-
-[DT、DC 预训练增强研究](reports/V3_PRETRAIN_STUDY.md) · [文献依据与复现实验](reports/V3_PRETRAIN_METHODS.md)。候选策略位于 `experiments/`，预训练的增强策略保持不变。
+预训练默认使用 DT 的 `rich_log` 和 DC 的 R2。详见[分离变量实验](reports/V3_FACTORIAL.md)、[复现方法](reports/V3_FACTORIAL_METHODS.md)及[早期增强研究](reports/V3_PRETRAIN_STUDY.md)。云端预训练无需上传 `experiments/`。
 
 严格非配对脑 MRI T1 ↔ T2 转换。V3 用两个独立的时间条件 Spatial VAE–ResNet 预测随机端点，通过像素空间高斯桥更新状态。训练、预训练、验证和测试均使用 `python -m flowsb.…` 入口。根目录 `train.py`、`test.py` 保留给 [V2](README_V2.md)。V1、V2 的检查点不能作为 V3 输入。
 
@@ -90,7 +88,12 @@ python -m flowsb.index_ixi dataset/IXI_easy --indexed dataset/IXI_png
 
 ## 3. 一条命令预训练 DT 和 DC
 
-从项目根目录运行。示例中各 5 轮只是工程初值。默认依次运行 DT 和 DC，各自初始化随机状态和优化器。显式指定 `dt` 或 `dc` 仍可单独启动。权重及日志分别写到 `checkpoints/flowsb_v3/dt` 和 `dc`。仅从原 train 患者并集中固定留出 20% 做预训练诊断及 DT 标定，同一患者不会跨拟合和留出池。正式训练恢复完整 train，日志里的 `dc_train_probe` 仅为训练诊断。DC 在可用的同域同轴负例类别中等概率选择同患者相邻层（原始层差 1）、同患者其他层（层差大于 1）和不同患者近层。`--no_adjacent` 仅用于 DC 预训练对照，留出评测仍包含相邻层。正负视图均有独立强度、Gamma 和 σ=.04 高斯噪声增强。
+从项目根目录运行。示例中各 5 轮只是工程初值。默认依次运行 DT 和 DC，各自初始化随机状态和优化器。显式指定 `dt` 或 `dc` 仍可单独启动。权重及日志分别写到 `checkpoints/flowsb_v3/dt` 和 `dc`。仅从原 train 患者并集中固定留出 20% 做预训练诊断及 DT 标定，同一患者不会跨拟合和留出池。正式训练恢复完整 train，日志里的 `dc_train_probe` 仅为训练诊断。
+
+- DT 的 `rich_log` 对两域使用相同的平滑偏置场、30% 概率的 3×3 均值模糊、对数均匀 Gamma [0.625, 1.6]、增益和亮度扰动，每张图独立抽取高斯噪声 σ∈[0, 0.08]。
+- DC 的 R2 保留独立强度增强和 σ=0.04 的噪声。以 2/3 概率将同一锚点的正负候选同步平移，每轴最多 2 像素，反射边界，锚点不动。有多类负例可选时，以 75% 概率选同域同轴同患者的真实相邻层（原始层差 1），其余在远层和异患者近层中均匀选择。缺少邻层时只抽其他可用类别。`--no_adjacent` 仍可关闭相邻负例。
+
+新策略仅用于预训练拟合。留出评测、DT 阈值标定及正式训练沿用原流程。用新 `--name` 从头预训练可避免与旧实验混用。旧预训练检查点续训时从下一轮起使用新策略，每轮 `train.jsonl` 和新检查点选项记录 `pretrain_policy`。
 
 ```bash
 python -m flowsb.pretrain --name flowsb_v3 --dataroot dataset/IXI_APPEND --size 256 --batch_size 4 --epochs 5

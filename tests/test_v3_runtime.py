@@ -50,6 +50,7 @@ class Runtime(unittest.TestCase):
         for name in ('dt', 'dc'):
             pretrain(parse('pretrain',[name,*args,'--name','single']), self.w, None)
             a, b = [load(self.root/run/name/'latest.pt', name) for run in ('both', 'single')]
+            self.assertEqual(a['options']['pretrain_policy'], 'rich_log' if name == 'dt' else 'R2')
             for key in ('model', 'holdout', 'update', 'rng'):
                 self.assertEqual(digest(a[key]), digest(b[key]), (name, key))
 

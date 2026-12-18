@@ -12,7 +12,7 @@ from util.runtime import append_json
 from .config import parse
 from .data import NEGATIVE_KINDS, Catalog, Streams, loader, seed_for
 from .distributed import Update, amp, environment, launch, restore_rng, rng_state, seed_all
-from .scorers import Modality, SameSource, augment, pair_logits, source_bce
+from .scorers import Modality, SameSource, pair_logits, rich_log, source_bce
 from .storage import directory, load, progress, save, strip_module, write_json
 
 
@@ -83,7 +83,7 @@ def run(cfg, world, ck):
     # it would have had when invoked separately.
     for name in (('dt', 'dc') if cfg.scorer == 'both' else (cfg.scorer,)):
         seed_all(cfg.seed + world.rank)
-        task = Namespace(**dict(vars(cfg), scorer=name))
+        task = Namespace(**dict(vars(cfg), scorer=name, pretrain_policy='rich_log' if name == 'dt' else 'R2'))
         fit(task, world, ck, catalog.digest, pools, held)
         world.barrier()
 
@@ -109,7 +109,8 @@ def fit(cfg, world, ck, manifest, pools, held):
     world.sync(net)
     for epoch in range(ck['epoch']+1 if ck else 1, cfg.epochs+1):
         start = time.perf_counter()
-        dataset = Streams(pools, cfg, epoch, pairs=cfg.scorer == 'dc', adjacent=not cfg.no_adjacent)
+        dataset = Streams(pools, cfg, epoch, pairs=cfg.scorer == 'dc',
+                          adjacent=not cfg.no_adjacent, adjacent_rate=.75)
         totals = torch.zeros(3, device=world.device)
         by_kind = torch.zeros(len(NEGATIVE_KINDS), 2, device=world.device)
         for batch in progress(loader(dataset, world), world, f'{cfg.scorer.upper()} {epoch}/{cfg.epochs}'):
@@ -117,10 +118,10 @@ def fit(cfg, world, ck, manifest, pools, held):
             update.clear()
             with amp(cfg.amp_mode):
                 if cfg.scorer == 'dt':
-                    neg, pos = net(augment(torch.cat([a, b]))).chunk(2)
+                    neg, pos = net(rich_log(torch.cat([a, b]))).chunk(2)
                 else:
                     negatives = torch.cat([batch[d+'_neg'] for d in 'AB']).to(world.device, non_blocking=True)
-                    pos, neg = pair_logits(net, torch.cat([a, b]), negatives)
+                    pos, neg = pair_logits(net, torch.cat([a, b]), negatives, r2=True)
             loss = source_bce(pos, neg) * (.5 if cfg.scorer == 'dt' else 1.)
             update.backward(loss.mean())
             if update.step():
@@ -138,7 +139,8 @@ def fit(cfg, world, ck, manifest, pools, held):
             raise FloatingPointError('All pretraining updates failed')
         metrics, scores = evaluate(net, held, cfg, world)
         states = world.gather(rng_state(world.device))
-        record = dict(epoch=epoch, train_loss=loss/count, train_accuracy=correct/count,
+        record = dict(epoch=epoch, pretrain_policy=cfg.pretrain_policy,
+                      train_loss=loss/count, train_accuracy=correct/count,
                       holdout=metrics, seconds=time.perf_counter()-start, updates=update.steps,
                       skips=update.skips, global_batch=cfg.batch_size*world.size)
         if cfg.scorer == 'dc':

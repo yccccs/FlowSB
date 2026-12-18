@@ -1,5 +1,10 @@
 # FlowSB 项目记忆
 
+## 2026-12-18 · 采用 R2 与 rich_log
+
+- 按用户决定，预训练默认 DC 用 R2、DT 用 rich_log，参数见 [README 第 3 节](README.md#3-一条命令预训练-dt-和-dc)。云端运行只需同步 `flowsb/data.py`、`flowsb/scorers.py`、`flowsb/pretrain.py`。正式训练与留出评测保持原策略。建议新实验名从头预训练。
+- 80 项测试通过。单卡 CUDA 合成数据两轮对比断点恢复一致，256×256 增强结果与实验实现一致。四套 IXI 清单均已核对，75% 是存在邻层且有其他类别可选时的抽样概率。未启动全量训练。
+
 ## 2026-12-18 · DC 位移分离实验与 DT 模态不对称性
 
 - [研究报告](reports/V3_FACTORIAL.md)和[复现方法](reports/V3_FACTORIAL_METHODS.md)。IXI_APPEND 原 train 排除前两轮 162 人，另取 96 人，48 人拟合、16 人筛选、32 人独立复核。两模态患者互斥。以后抽取新患者可从 `experiments.factorial.split_people` 获取本次分组和历史排除集合。本轮复核组不要用于调参。
