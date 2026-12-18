@@ -60,8 +60,9 @@ def cohorts(subjects):
     return result
 
 
-def select(catalog, split):
-    groups = cohorts({s.subject for s in catalog.groups['train','A']})
+def select(catalog, split, groups=None):
+    if groups is None:
+        groups = cohorts({s.subject for s in catalog.groups['train','A']})
     out = {}
     for d, people in groups[split].items():
         stacks = defaultdict(dict)
@@ -109,6 +110,23 @@ def jitter_offsets(n, radius, device, rng, probability):
     return xy * (torch.rand((n,1), device=device, generator=rng) >= 1-probability)
 
 
+# Follow-up DT arms. Both modalities use exactly the same transform law.
+GAMMA_RANGES = {'rich_low': (.625,1.25), 'rich_high': (.75,1.6),
+                'rich_wide': (.625,1.6), 'rich_log': (.625,1.6)}
+
+
+def gamma_view(x, sigma, bounds, log_uniform=False):
+    """Match augment's random draws for Gamma, gain, offset and noise, changing only Gamma."""
+    def draw():
+        return torch.rand(len(x),1,1,1,device=x.device)
+    lo, hi = bounds
+    u = draw()
+    gamma = lo*(hi/lo)**u if log_uniform else lo + (hi-lo)*u
+    v = ((x+1)*.5).clamp(0,1).pow(gamma)
+    v = (2*v-1) * (1+(2*draw()-1)*.18) + (2*draw()-1)*.12
+    return (v + torch.randn_like(x)*sigma).clamp(-1,1)
+
+
 def view(x, style, rng):
     if style == 'plain':
         return x
@@ -116,7 +134,7 @@ def view(x, style, rng):
     if style in fixed:
         return augment(x, noise=fixed[style])
     shape = (len(x),1,1,1)
-    if style == 'rich':
+    if style == 'rich' or style in GAMMA_RANGES:
         # Smooth multiplicative bias on [0,1] and occasional low-pass filtering.
         field = torch.rand((len(x),1,3,3), device=x.device, generator=rng)*.4-.2
         bias = F.interpolate(field, x.shape[-2:], mode='bicubic', align_corners=False)
@@ -125,6 +143,8 @@ def view(x, style, rng):
         x = torch.where(torch.rand(shape, device=x.device, generator=rng)<.3, blur, x)
     upper = .045 if style == 'matched' else .08
     sigma = torch.rand(shape, device=x.device, generator=rng)*upper
+    if style in GAMMA_RANGES:
+        return gamma_view(x, sigma, GAMMA_RANGES[style], style == 'rich_log')
     # Keep the existing intensity jitter and its independent Gaussian draws.
     return augment(x, noise=sigma)
 
@@ -167,8 +187,9 @@ def epoch_indices(rows, cfg, epoch, policy):
     return main, other, kinds
 
 
-def fit(rows, images, cfg, world, name, out):
-    policy = POLICIES[cfg.scorer][name]
+def fit(rows, images, cfg, world, name, out, policy=None):
+    if policy is None:
+        policy = POLICIES[cfg.scorer][name]
     seed_all(cfg.seed)
     rng, spatial = [torch.Generator(device=world.device).manual_seed(seed_for(cfg.seed,k))
                     for k in ('style','spatial')]
