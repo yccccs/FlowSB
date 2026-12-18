@@ -1,5 +1,6 @@
 """Score fixed, modality-disjoint panels. No cross-domain comparisons of individual slices."""
 import json
+import time
 
 import numpy as np
 import torch
@@ -88,10 +89,13 @@ def evaluate(args):
                     np.savez_compressed(path/f'{args.phase}{epoch}.npz',**values,
                                         **{'grad_'+k:v for k,v in grads.items()})
                 print(args.phase,task,name,seed,args.epochs,flush=True)
+                if args.pause:
+                    time.sleep(args.pause)
 
 
 if __name__ == '__main__':
     p = parser()
     p.add_argument('--phase',choices=['screen','confirm'],default='screen')
     p.add_argument('--epochs',type=int,nargs='+',default=[4,8])
+    p.add_argument('--pause',type=float,default=0.)
     evaluate(p.parse_args())

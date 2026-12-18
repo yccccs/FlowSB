@@ -1,8 +1,10 @@
 import unittest
 from pathlib import Path
 
+import numpy as np
 import torch
 
+from experiments.factor_report import dc_metrics, dt_metrics, ci
 from experiments.factorial import DC, DT, split_people
 from experiments.factor_eval import dc_panel, dt_panel, match_mean
 from experiments.scorer_study import epoch_indices, gamma_view, jitter_offsets, view
@@ -72,3 +74,29 @@ class Factorial(unittest.TestCase):
         self.assertTrue(torch.equal(dc['adjacent'][1][0::2],x[1::2]))
         for side in ('shift','down','left','up'):
             self.assertTrue(torch.equal(dc[side+'1'][0],dc['adjacent'][0]))
+
+    def test_rates_and_calibration_use_screen_only(self):
+        x = torch.rand(96,1,12,12)*2-1
+        raw = np.r_[-np.ones(48),np.ones(48)]
+        dt = {k:raw.copy() for k in dt_panel(x)}
+        screen = {'clean':2*raw}
+        dt['g0.650'] -= 2
+        dt['noise03'] += .1
+        row,_ = dt_metrics(dt,screen)
+        self.assertAlmostEqual(row['margin'],.08)
+        self.assertEqual(row['T1_noise03_apparent_progress'],1)
+        self.assertEqual(row['T2_noise03_apparent_progress'],0)
+        self.assertEqual(row['floor'],0)
+        self.assertEqual(row['g0.650_auc'],1.)
+        dc = {k:np.ones(96) for k in dc_panel(x,example())}
+        dc.update(adjacent=np.zeros(96),shift1=-np.ones(96),grad_shift1_loss_l2=raw,
+                  grad_noise03_cos=raw)
+        held = {k:v+2 for k,v in dc.items()}
+        held['shift1'] += 2
+        row,_ = dc_metrics(dc,held)
+        self.assertEqual(row['rank1'],.75)
+        self.assertEqual(row['adjacent'],0.)
+        self.assertEqual(row['cal_accept1'],0.)
+        self.assertEqual(row['cal_reject'],1.)
+        np.testing.assert_allclose(ci(np.r_[np.ones(4),np.zeros(4)]), [.5]*3)
+        np.testing.assert_allclose(ci(np.r_[np.ones(4),np.zeros(4)],difference=True), [-1.]*3)
