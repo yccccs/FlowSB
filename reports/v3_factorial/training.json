@@ -1,0 +1,4827 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "checkpoints": [
+    4,
+    8
+  ],
+  "gamma_ranges": {
+    "rich": [
+      0.75,
+      1.25
+    ],
+    "rich_low": [
+      0.625,
+      1.25
+    ],
+    "rich_high": [
+      0.75,
+      1.6
+    ],
+    "rich_wide": [
+      0.625,
+      1.6
+    ],
+    "rich_log": [
+      0.625,
+      1.6
+    ]
+  },
+  "dc": {
+    "fit": {
+      "environment": {
+        "python": "3.8.20",
+        "torch": "1.9.0+cu111",
+        "cuda": "11.1",
+        "device": "cuda:0",
+        "backend": "single",
+        "amp": "off",
+        "tf32": false,
+        "rank": 0,
+        "world_size": 1,
+        "nccl_p2p_disable": null,
+        "visible": null,
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "capability": [
+          8,
+          9
+        ],
+        "arch_list": [
+          "sm_37",
+          "sm_50",
+          "sm_60",
+          "sm_61",
+          "sm_70",
+          "sm_75",
+          "sm_80",
+          "sm_86",
+          "compute_37"
+        ],
+        "exact_sm": false,
+        "cudnn": 8005,
+        "nccl": null,
+        "driver": "560.94",
+        "kernel": "torch.float32"
+      },
+      "catalog": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+      "excluded": 162,
+      "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167",
+      "sites": {
+        "A": {
+          "Guys": 14,
+          "HH": 7,
+          "IOP": 3
+        },
+        "B": {
+          "Guys": 14,
+          "HH": 7,
+          "IOP": 3
+        }
+      }
+    },
+    "screen": {
+      "catalog": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+      "excluded": 162,
+      "cohort": "5c82e70ea93311d25fbfc7b7992baf3dcd88511225d796163bae1e434ee78d7b",
+      "sites": {
+        "A": {
+          "Guys": 5,
+          "HH": 2,
+          "IOP": 1
+        },
+        "B": {
+          "Guys": 5,
+          "HH": 2,
+          "IOP": 1
+        }
+      }
+    },
+    "confirm": {
+      "catalog": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+      "excluded": 162,
+      "cohort": "1c69d3f752d9a72648f2282fb52155371245fa34936cd36967469e3d13cf2eb4",
+      "sites": {
+        "A": {
+          "Guys": 9,
+          "HH": 5,
+          "IOP": 2
+        },
+        "B": {
+          "Guys": 9,
+          "HH": 5,
+          "IOP": 2
+        }
+      }
+    },
+    "training": {
+      "r1p25a75": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.0118687947591145,
+              "accuracy": 0.7317708333333334,
+              "negatives": {
+                "patient": 80,
+                "adjacent": 422,
+                "layer": 74
+              },
+              "updates": 36,
+              "seconds": 5.6549932
+            },
+            {
+              "epoch": 2,
+              "loss": 0.8247740533616807,
+              "accuracy": 0.7942708333333334,
+              "negatives": {
+                "adjacent": 422,
+                "patient": 86,
+                "layer": 68
+              },
+              "updates": 72,
+              "seconds": 5.444433100000001
+            },
+            {
+              "epoch": 3,
+              "loss": 0.7095192273457845,
+              "accuracy": 0.8585069444444444,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 69,
+                "layer": 66
+              },
+              "updates": 108,
+              "seconds": 5.394682800000002
+            },
+            {
+              "epoch": 4,
+              "loss": 0.6694760322570801,
+              "accuracy": 0.8732638888888888,
+              "negatives": {
+                "adjacent": 435,
+                "layer": 68,
+                "patient": 73
+              },
+              "updates": 144,
+              "seconds": 5.461858300000003
+            },
+            {
+              "epoch": 5,
+              "loss": 0.6396746105617948,
+              "accuracy": 0.8993055555555556,
+              "negatives": {
+                "adjacent": 443,
+                "patient": 78,
+                "layer": 55
+              },
+              "updates": 180,
+              "seconds": 5.419628400000001
+            },
+            {
+              "epoch": 6,
+              "loss": 0.5830095079210069,
+              "accuracy": 0.9140625,
+              "negatives": {
+                "adjacent": 445,
+                "layer": 61,
+                "patient": 70
+              },
+              "updates": 216,
+              "seconds": 5.4677778
+            },
+            {
+              "epoch": 7,
+              "loss": 0.5956397586398654,
+              "accuracy": 0.90625,
+              "negatives": {
+                "adjacent": 449,
+                "layer": 62,
+                "patient": 65
+              },
+              "updates": 252,
+              "seconds": 5.4434398
+            },
+            {
+              "epoch": 8,
+              "loss": 0.5438819991217719,
+              "accuracy": 0.9201388888888888,
+              "negatives": {
+                "adjacent": 421,
+                "patient": 78,
+                "layer": 77
+              },
+              "updates": 288,
+              "seconds": 5.466715000000001
+            }
+          ],
+          "commit": "7772e0933c312f9636835c9e19726c8b56df46c1",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.1124956342909071,
+              "accuracy": 0.6979166666666666,
+              "negatives": {
+                "adjacent": 439,
+                "patient": 66,
+                "layer": 71
+              },
+              "updates": 36,
+              "seconds": 6.069195199999999
+            },
+            {
+              "epoch": 2,
+              "loss": 0.8475889629787869,
+              "accuracy": 0.7977430555555556,
+              "negatives": {
+                "adjacent": 423,
+                "layer": 75,
+                "patient": 78
+              },
+              "updates": 72,
+              "seconds": 6.081058899999999
+            },
+            {
+              "epoch": 3,
+              "loss": 0.7236543231540256,
+              "accuracy": 0.8576388888888888,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 67,
+                "patient": 79
+              },
+              "updates": 108,
+              "seconds": 6.201560000000001
+            },
+            {
+              "epoch": 4,
+              "loss": 0.6456183327568902,
+              "accuracy": 0.8706597222222222,
+              "negatives": {
+                "adjacent": 394,
+                "patient": 90,
+                "layer": 92
+              },
+              "updates": 144,
+              "seconds": 6.347880400000001
+            },
+            {
+              "epoch": 5,
+              "loss": 0.6639552116394043,
+              "accuracy": 0.8689236111111112,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 77,
+                "patient": 69
+              },
+              "updates": 180,
+              "seconds": 6.254212199999998
+            },
+            {
+              "epoch": 6,
+              "loss": 0.5693979263305664,
+              "accuracy": 0.8949652777777778,
+              "negatives": {
+                "adjacent": 414,
+                "layer": 81,
+                "patient": 81
+              },
+              "updates": 216,
+              "seconds": 6.337127899999999
+            },
+            {
+              "epoch": 7,
+              "loss": 0.4350741704305013,
+              "accuracy": 0.9296875,
+              "negatives": {
+                "patient": 87,
+                "adjacent": 405,
+                "layer": 84
+              },
+              "updates": 252,
+              "seconds": 6.525998200000004
+            },
+            {
+              "epoch": 8,
+              "loss": 0.46084827846950954,
+              "accuracy": 0.9288194444444444,
+              "negatives": {
+                "adjacent": 428,
+                "patient": 64,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.420257799999995
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.083854039510091,
+              "accuracy": 0.7100694444444444,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 71,
+                "layer": 64
+              },
+              "updates": 36,
+              "seconds": 5.7751357
+            },
+            {
+              "epoch": 2,
+              "loss": 0.7971337636311849,
+              "accuracy": 0.8116319444444444,
+              "negatives": {
+                "adjacent": 417,
+                "patient": 77,
+                "layer": 82
+              },
+              "updates": 72,
+              "seconds": 5.869201099999998
+            },
+            {
+              "epoch": 3,
+              "loss": 0.6609230041503906,
+              "accuracy": 0.8576388888888888,
+              "negatives": {
+                "adjacent": 418,
+                "layer": 69,
+                "patient": 89
+              },
+              "updates": 108,
+              "seconds": 5.9818014999999995
+            },
+            {
+              "epoch": 4,
+              "loss": 0.668281979031033,
+              "accuracy": 0.859375,
+              "negatives": {
+                "adjacent": 438,
+                "patient": 66,
+                "layer": 72
+              },
+              "updates": 144,
+              "seconds": 5.9367132
+            },
+            {
+              "epoch": 5,
+              "loss": 0.5623089472452799,
+              "accuracy": 0.8862847222222222,
+              "negatives": {
+                "patient": 66,
+                "adjacent": 443,
+                "layer": 67
+              },
+              "updates": 180,
+              "seconds": 5.966404099999998
+            },
+            {
+              "epoch": 6,
+              "loss": 0.5253924793667264,
+              "accuracy": 0.890625,
+              "negatives": {
+                "adjacent": 424,
+                "patient": 77,
+                "layer": 75
+              },
+              "updates": 216,
+              "seconds": 6.011543699999997
+            },
+            {
+              "epoch": 7,
+              "loss": 0.5553233358595107,
+              "accuracy": 0.8793402777777778,
+              "negatives": {
+                "adjacent": 444,
+                "patient": 73,
+                "layer": 59
+              },
+              "updates": 252,
+              "seconds": 6.104940900000003
+            },
+            {
+              "epoch": 8,
+              "loss": 0.5304328600565592,
+              "accuracy": 0.8845486111111112,
+              "negatives": {
+                "adjacent": 415,
+                "patient": 77,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.1565388
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "r1p67a75": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.1314727995130751,
+              "accuracy": 0.6744791666666666,
+              "negatives": {
+                "patient": 80,
+                "adjacent": 422,
+                "layer": 74
+              },
+              "updates": 36,
+              "seconds": 5.509829400000001
+            },
+            {
+              "epoch": 2,
+              "loss": 0.9837478001912435,
+              "accuracy": 0.7265625,
+              "negatives": {
+                "adjacent": 422,
+                "patient": 86,
+                "layer": 68
+              },
+              "updates": 72,
+              "seconds": 5.438665100000009
+            },
+            {
+              "epoch": 3,
+              "loss": 0.9268297619289823,
+              "accuracy": 0.7430555555555556,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 69,
+                "layer": 66
+              },
+              "updates": 108,
+              "seconds": 5.476251599999998
+            },
+            {
+              "epoch": 4,
+              "loss": 0.8480877346462674,
+              "accuracy": 0.78125,
+              "negatives": {
+                "adjacent": 435,
+                "layer": 68,
+                "patient": 73
+              },
+              "updates": 144,
+              "seconds": 5.461534400000005
+            },
+            {
+              "epoch": 5,
+              "loss": 0.8133473926120334,
+              "accuracy": 0.7847222222222222,
+              "negatives": {
+                "adjacent": 443,
+                "patient": 78,
+                "layer": 55
+              },
+              "updates": 180,
+              "seconds": 5.4947203000000115
+            },
+            {
+              "epoch": 6,
+              "loss": 0.7069160143534342,
+              "accuracy": 0.8116319444444444,
+              "negatives": {
+                "adjacent": 445,
+                "layer": 61,
+                "patient": 70
+              },
+              "updates": 216,
+              "seconds": 5.510371300000003
+            },
+            {
+              "epoch": 7,
+              "loss": 0.6681785583496094,
+              "accuracy": 0.8333333333333334,
+              "negatives": {
+                "adjacent": 449,
+                "layer": 62,
+                "patient": 65
+              },
+              "updates": 252,
+              "seconds": 5.498450200000008
+            },
+            {
+              "epoch": 8,
+              "loss": 0.585565619998508,
+              "accuracy": 0.8628472222222222,
+              "negatives": {
+                "adjacent": 421,
+                "patient": 78,
+                "layer": 77
+              },
+              "updates": 288,
+              "seconds": 5.476976100000002
+            }
+          ],
+          "commit": "7772e0933c312f9636835c9e19726c8b56df46c1",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.1731049219767253,
+              "accuracy": 0.6510416666666666,
+              "negatives": {
+                "adjacent": 439,
+                "patient": 66,
+                "layer": 71
+              },
+              "updates": 36,
+              "seconds": 6.4712174999999945
+            },
+            {
+              "epoch": 2,
+              "loss": 0.9702724880642362,
+              "accuracy": 0.7369791666666666,
+              "negatives": {
+                "adjacent": 423,
+                "layer": 75,
+                "patient": 78
+              },
+              "updates": 72,
+              "seconds": 6.270338699999996
+            },
+            {
+              "epoch": 3,
+              "loss": 0.8482220967610677,
+              "accuracy": 0.7838541666666666,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 67,
+                "patient": 79
+              },
+              "updates": 108,
+              "seconds": 6.224881300000007
+            },
+            {
+              "epoch": 4,
+              "loss": 0.710368898179796,
+              "accuracy": 0.8428819444444444,
+              "negatives": {
+                "adjacent": 394,
+                "patient": 90,
+                "layer": 92
+              },
+              "updates": 144,
+              "seconds": 6.350237000000007
+            },
+            {
+              "epoch": 5,
+              "loss": 0.7230774561564127,
+              "accuracy": 0.8307291666666666,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 77,
+                "patient": 69
+              },
+              "updates": 180,
+              "seconds": 6.4387166000000065
+            },
+            {
+              "epoch": 6,
+              "loss": 0.5962947209676107,
+              "accuracy": 0.8611111111111112,
+              "negatives": {
+                "adjacent": 414,
+                "layer": 81,
+                "patient": 81
+              },
+              "updates": 216,
+              "seconds": 6.397083100000003
+            },
+            {
+              "epoch": 7,
+              "loss": 0.5035100513034396,
+              "accuracy": 0.890625,
+              "negatives": {
+                "patient": 87,
+                "adjacent": 405,
+                "layer": 84
+              },
+              "updates": 252,
+              "seconds": 6.4906937000000084
+            },
+            {
+              "epoch": 8,
+              "loss": 0.4818265173170302,
+              "accuracy": 0.9045138888888888,
+              "negatives": {
+                "adjacent": 428,
+                "patient": 64,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.425363099999998
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.1591325336032443,
+              "accuracy": 0.6579861111111112,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 71,
+                "layer": 64
+              },
+              "updates": 36,
+              "seconds": 6.110415800000013
+            },
+            {
+              "epoch": 2,
+              "loss": 0.944951163397895,
+              "accuracy": 0.7404513888888888,
+              "negatives": {
+                "adjacent": 417,
+                "patient": 77,
+                "layer": 82
+              },
+              "updates": 72,
+              "seconds": 5.7836506999999955
+            },
+            {
+              "epoch": 3,
+              "loss": 0.7921809090508355,
+              "accuracy": 0.796875,
+              "negatives": {
+                "adjacent": 418,
+                "layer": 69,
+                "patient": 89
+              },
+              "updates": 108,
+              "seconds": 5.874744000000007
+            },
+            {
+              "epoch": 4,
+              "loss": 0.7264063093397353,
+              "accuracy": 0.8177083333333334,
+              "negatives": {
+                "adjacent": 438,
+                "patient": 66,
+                "layer": 72
+              },
+              "updates": 144,
+              "seconds": 6.026348300000009
+            },
+            {
+              "epoch": 5,
+              "loss": 0.7106291453043619,
+              "accuracy": 0.8307291666666666,
+              "negatives": {
+                "patient": 66,
+                "adjacent": 443,
+                "layer": 67
+              },
+              "updates": 180,
+              "seconds": 6.016257800000005
+            },
+            {
+              "epoch": 6,
+              "loss": 0.6082212130228678,
+              "accuracy": 0.8550347222222222,
+              "negatives": {
+                "adjacent": 424,
+                "patient": 77,
+                "layer": 75
+              },
+              "updates": 216,
+              "seconds": 6.095143499999992
+            },
+            {
+              "epoch": 7,
+              "loss": 0.5343946880764432,
+              "accuracy": 0.890625,
+              "negatives": {
+                "adjacent": 444,
+                "patient": 73,
+                "layer": 59
+              },
+              "updates": 252,
+              "seconds": 6.086925399999998
+            },
+            {
+              "epoch": 8,
+              "loss": 0.5006051593356662,
+              "accuracy": 0.8897569444444444,
+              "negatives": {
+                "adjacent": 415,
+                "patient": 77,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.082172400000005
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "r2p25a75": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.1233701705932617,
+              "accuracy": 0.6961805555555556,
+              "negatives": {
+                "patient": 80,
+                "adjacent": 422,
+                "layer": 74
+              },
+              "updates": 36,
+              "seconds": 5.482776900000005
+            },
+            {
+              "epoch": 2,
+              "loss": 1.0224150551689997,
+              "accuracy": 0.7222222222222222,
+              "negatives": {
+                "adjacent": 422,
+                "patient": 86,
+                "layer": 68
+              },
+              "updates": 72,
+              "seconds": 5.514902000000006
+            },
+            {
+              "epoch": 3,
+              "loss": 0.9046564102172852,
+              "accuracy": 0.8098958333333334,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 69,
+                "layer": 66
+              },
+              "updates": 108,
+              "seconds": 5.524765799999997
+            },
+            {
+              "epoch": 4,
+              "loss": 0.853224065568712,
+              "accuracy": 0.8359375,
+              "negatives": {
+                "adjacent": 435,
+                "layer": 68,
+                "patient": 73
+              },
+              "updates": 144,
+              "seconds": 5.565394699999999
+            },
+            {
+              "epoch": 5,
+              "loss": 0.7839367654588487,
+              "accuracy": 0.8645833333333334,
+              "negatives": {
+                "adjacent": 443,
+                "patient": 78,
+                "layer": 55
+              },
+              "updates": 180,
+              "seconds": 5.5453939999999875
+            },
+            {
+              "epoch": 6,
+              "loss": 0.7105019887288412,
+              "accuracy": 0.8776041666666666,
+              "negatives": {
+                "adjacent": 445,
+                "layer": 61,
+                "patient": 70
+              },
+              "updates": 216,
+              "seconds": 5.548054500000006
+            },
+            {
+              "epoch": 7,
+              "loss": 0.7539578543768989,
+              "accuracy": 0.8645833333333334,
+              "negatives": {
+                "adjacent": 449,
+                "layer": 62,
+                "patient": 65
+              },
+              "updates": 252,
+              "seconds": 5.570750900000007
+            },
+            {
+              "epoch": 8,
+              "loss": 0.6402489874098036,
+              "accuracy": 0.890625,
+              "negatives": {
+                "adjacent": 421,
+                "patient": 78,
+                "layer": 77
+              },
+              "updates": 288,
+              "seconds": 5.523748299999994
+            }
+          ],
+          "commit": "7772e0933c312f9636835c9e19726c8b56df46c1",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.1789939668443468,
+              "accuracy": 0.6501736111111112,
+              "negatives": {
+                "adjacent": 439,
+                "patient": 66,
+                "layer": 71
+              },
+              "updates": 36,
+              "seconds": 6.164491499999997
+            },
+            {
+              "epoch": 2,
+              "loss": 1.0236015319824219,
+              "accuracy": 0.7300347222222222,
+              "negatives": {
+                "adjacent": 423,
+                "layer": 75,
+                "patient": 78
+              },
+              "updates": 72,
+              "seconds": 6.131258500000001
+            },
+            {
+              "epoch": 3,
+              "loss": 0.949756834242079,
+              "accuracy": 0.7873263888888888,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 67,
+                "patient": 79
+              },
+              "updates": 108,
+              "seconds": 6.344624100000004
+            },
+            {
+              "epoch": 4,
+              "loss": 0.849747445848253,
+              "accuracy": 0.8116319444444444,
+              "negatives": {
+                "adjacent": 394,
+                "patient": 90,
+                "layer": 92
+              },
+              "updates": 144,
+              "seconds": 6.415862699999991
+            },
+            {
+              "epoch": 5,
+              "loss": 0.8154763645595975,
+              "accuracy": 0.8289930555555556,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 77,
+                "patient": 69
+              },
+              "updates": 180,
+              "seconds": 6.229215100000005
+            },
+            {
+              "epoch": 6,
+              "loss": 0.7591244379679362,
+              "accuracy": 0.8541666666666666,
+              "negatives": {
+                "adjacent": 414,
+                "layer": 81,
+                "patient": 81
+              },
+              "updates": 216,
+              "seconds": 6.348897899999997
+            },
+            {
+              "epoch": 7,
+              "loss": 0.6619291305541992,
+              "accuracy": 0.8949652777777778,
+              "negatives": {
+                "patient": 87,
+                "adjacent": 405,
+                "layer": 84
+              },
+              "updates": 252,
+              "seconds": 6.427734799999996
+            },
+            {
+              "epoch": 8,
+              "loss": 0.6841323640611436,
+              "accuracy": 0.8802083333333334,
+              "negatives": {
+                "adjacent": 428,
+                "patient": 64,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.583198699999997
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.1649418936835394,
+              "accuracy": 0.671875,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 71,
+                "layer": 64
+              },
+              "updates": 36,
+              "seconds": 6.109316799999988
+            },
+            {
+              "epoch": 2,
+              "loss": 1.0032901763916016,
+              "accuracy": 0.7517361111111112,
+              "negatives": {
+                "adjacent": 417,
+                "patient": 77,
+                "layer": 82
+              },
+              "updates": 72,
+              "seconds": 5.84428969999999
+            },
+            {
+              "epoch": 3,
+              "loss": 0.8758720291985406,
+              "accuracy": 0.8081597222222222,
+              "negatives": {
+                "adjacent": 418,
+                "layer": 69,
+                "patient": 89
+              },
+              "updates": 108,
+              "seconds": 5.993930199999994
+            },
+            {
+              "epoch": 4,
+              "loss": 0.8439607090420194,
+              "accuracy": 0.8333333333333334,
+              "negatives": {
+                "adjacent": 438,
+                "patient": 66,
+                "layer": 72
+              },
+              "updates": 144,
+              "seconds": 6.066505300000017
+            },
+            {
+              "epoch": 5,
+              "loss": 0.7300852669609917,
+              "accuracy": 0.8880208333333334,
+              "negatives": {
+                "patient": 66,
+                "adjacent": 443,
+                "layer": 67
+              },
+              "updates": 180,
+              "seconds": 5.984663100000006
+            },
+            {
+              "epoch": 6,
+              "loss": 0.6956381797790527,
+              "accuracy": 0.8836805555555556,
+              "negatives": {
+                "adjacent": 424,
+                "patient": 77,
+                "layer": 75
+              },
+              "updates": 216,
+              "seconds": 6.024922100000026
+            },
+            {
+              "epoch": 7,
+              "loss": 0.7190996276007758,
+              "accuracy": 0.8758680555555556,
+              "negatives": {
+                "adjacent": 444,
+                "patient": 73,
+                "layer": 59
+              },
+              "updates": 252,
+              "seconds": 6.129131199999989
+            },
+            {
+              "epoch": 8,
+              "loss": 0.6403249634636773,
+              "accuracy": 0.8914930555555556,
+              "negatives": {
+                "adjacent": 415,
+                "patient": 77,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.0274392999999975
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "r2p67a75": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.2161358727349176,
+              "accuracy": 0.6336805555555556,
+              "negatives": {
+                "patient": 80,
+                "adjacent": 422,
+                "layer": 74
+              },
+              "updates": 36,
+              "seconds": 5.538160299999987
+            },
+            {
+              "epoch": 2,
+              "loss": 1.101229773627387,
+              "accuracy": 0.6605902777777778,
+              "negatives": {
+                "adjacent": 422,
+                "patient": 86,
+                "layer": 68
+              },
+              "updates": 72,
+              "seconds": 5.509367799999978
+            },
+            {
+              "epoch": 3,
+              "loss": 1.0541293885972765,
+              "accuracy": 0.6979166666666666,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 69,
+                "layer": 66
+              },
+              "updates": 108,
+              "seconds": 5.564052599999997
+            },
+            {
+              "epoch": 4,
+              "loss": 0.9708061218261719,
+              "accuracy": 0.7178819444444444,
+              "negatives": {
+                "adjacent": 435,
+                "layer": 68,
+                "patient": 73
+              },
+              "updates": 144,
+              "seconds": 5.648018199999996
+            },
+            {
+              "epoch": 5,
+              "loss": 0.9142956203884549,
+              "accuracy": 0.75,
+              "negatives": {
+                "adjacent": 443,
+                "patient": 78,
+                "layer": 55
+              },
+              "updates": 180,
+              "seconds": 5.724981600000007
+            },
+            {
+              "epoch": 6,
+              "loss": 0.825420962439643,
+              "accuracy": 0.8090277777777778,
+              "negatives": {
+                "adjacent": 445,
+                "layer": 61,
+                "patient": 70
+              },
+              "updates": 216,
+              "seconds": 5.700462499999986
+            },
+            {
+              "epoch": 7,
+              "loss": 0.8124536408318414,
+              "accuracy": 0.8090277777777778,
+              "negatives": {
+                "adjacent": 449,
+                "layer": 62,
+                "patient": 65
+              },
+              "updates": 252,
+              "seconds": 5.700084000000004
+            },
+            {
+              "epoch": 8,
+              "loss": 0.6751053068372939,
+              "accuracy": 0.8498263888888888,
+              "negatives": {
+                "adjacent": 421,
+                "patient": 78,
+                "layer": 77
+              },
+              "updates": 288,
+              "seconds": 5.7146519999999725
+            }
+          ],
+          "commit": "7772e0933c312f9636835c9e19726c8b56df46c1",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.2463528315226238,
+              "accuracy": 0.6024305555555556,
+              "negatives": {
+                "adjacent": 439,
+                "patient": 66,
+                "layer": 71
+              },
+              "updates": 36,
+              "seconds": 6.601566500000018
+            },
+            {
+              "epoch": 2,
+              "loss": 1.1000711652967665,
+              "accuracy": 0.6710069444444444,
+              "negatives": {
+                "adjacent": 423,
+                "layer": 75,
+                "patient": 78
+              },
+              "updates": 72,
+              "seconds": 6.559741200000019
+            },
+            {
+              "epoch": 3,
+              "loss": 1.0357876883612738,
+              "accuracy": 0.7126736111111112,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 67,
+                "patient": 79
+              },
+              "updates": 108,
+              "seconds": 6.341400399999998
+            },
+            {
+              "epoch": 4,
+              "loss": 0.9295178519354926,
+              "accuracy": 0.7447916666666666,
+              "negatives": {
+                "adjacent": 394,
+                "patient": 90,
+                "layer": 92
+              },
+              "updates": 144,
+              "seconds": 6.449110600000012
+            },
+            {
+              "epoch": 5,
+              "loss": 0.908844100104438,
+              "accuracy": 0.7595486111111112,
+              "negatives": {
+                "adjacent": 430,
+                "layer": 77,
+                "patient": 69
+              },
+              "updates": 180,
+              "seconds": 6.347861499999993
+            },
+            {
+              "epoch": 6,
+              "loss": 0.8346701198154025,
+              "accuracy": 0.7821180555555556,
+              "negatives": {
+                "adjacent": 414,
+                "layer": 81,
+                "patient": 81
+              },
+              "updates": 216,
+              "seconds": 6.3756898000000035
+            },
+            {
+              "epoch": 7,
+              "loss": 0.7472749286227756,
+              "accuracy": 0.8177083333333334,
+              "negatives": {
+                "patient": 87,
+                "adjacent": 405,
+                "layer": 84
+              },
+              "updates": 252,
+              "seconds": 6.355183399999987
+            },
+            {
+              "epoch": 8,
+              "loss": 0.7023666699727377,
+              "accuracy": 0.84375,
+              "negatives": {
+                "adjacent": 428,
+                "patient": 64,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.497684399999997
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.75,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 1.2539939880371094,
+              "accuracy": 0.6006944444444444,
+              "negatives": {
+                "adjacent": 441,
+                "patient": 71,
+                "layer": 64
+              },
+              "updates": 36,
+              "seconds": 5.907441200000022
+            },
+            {
+              "epoch": 2,
+              "loss": 1.1105114618937175,
+              "accuracy": 0.6588541666666666,
+              "negatives": {
+                "adjacent": 417,
+                "patient": 77,
+                "layer": 82
+              },
+              "updates": 72,
+              "seconds": 5.751646699999981
+            },
+            {
+              "epoch": 3,
+              "loss": 1.0325887468126085,
+              "accuracy": 0.6909722222222222,
+              "negatives": {
+                "adjacent": 418,
+                "layer": 69,
+                "patient": 89
+              },
+              "updates": 108,
+              "seconds": 5.9038466000000085
+            },
+            {
+              "epoch": 4,
+              "loss": 1.0103607177734375,
+              "accuracy": 0.7309027777777778,
+              "negatives": {
+                "adjacent": 438,
+                "patient": 66,
+                "layer": 72
+              },
+              "updates": 144,
+              "seconds": 5.8959178000000065
+            },
+            {
+              "epoch": 5,
+              "loss": 0.9528537326388888,
+              "accuracy": 0.7491319444444444,
+              "negatives": {
+                "patient": 66,
+                "adjacent": 443,
+                "layer": 67
+              },
+              "updates": 180,
+              "seconds": 5.903037500000011
+            },
+            {
+              "epoch": 6,
+              "loss": 0.9143699010213217,
+              "accuracy": 0.7621527777777778,
+              "negatives": {
+                "adjacent": 424,
+                "patient": 77,
+                "layer": 75
+              },
+              "updates": 216,
+              "seconds": 5.954825999999997
+            },
+            {
+              "epoch": 7,
+              "loss": 0.886657608879937,
+              "accuracy": 0.7899305555555556,
+              "negatives": {
+                "adjacent": 444,
+                "patient": 73,
+                "layer": 59
+              },
+              "updates": 252,
+              "seconds": 6.026337699999999
+            },
+            {
+              "epoch": 8,
+              "loss": 0.804654492272271,
+              "accuracy": 0.8029513888888888,
+              "negatives": {
+                "adjacent": 415,
+                "patient": 77,
+                "layer": 84
+              },
+              "updates": 288,
+              "seconds": 6.255293399999999
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "r1p25a33": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.7387014495001899,
+              "accuracy": 0.8081597222222222,
+              "negatives": {
+                "patient": 192,
+                "adjacent": 185,
+                "layer": 199
+              },
+              "updates": 36,
+              "seconds": 5.7334537000000125
+            },
+            {
+              "epoch": 2,
+              "loss": 0.6024575763278537,
+              "accuracy": 0.8315972222222222,
+              "negatives": {
+                "patient": 195,
+                "adjacent": 194,
+                "layer": 187
+              },
+              "updates": 72,
+              "seconds": 5.784805800000015
+            },
+            {
+              "epoch": 3,
+              "loss": 0.5318690405951606,
+              "accuracy": 0.8524305555555556,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 202,
+                "patient": 187
+              },
+              "updates": 108,
+              "seconds": 5.792979699999989
+            },
+            {
+              "epoch": 4,
+              "loss": 0.5036244922214084,
+              "accuracy": 0.8628472222222222,
+              "negatives": {
+                "patient": 202,
+                "adjacent": 191,
+                "layer": 183
+              },
+              "updates": 144,
+              "seconds": 5.9172591999999895
+            },
+            {
+              "epoch": 5,
+              "loss": 0.46418285369873047,
+              "accuracy": 0.8802083333333334,
+              "negatives": {
+                "patient": 223,
+                "adjacent": 192,
+                "layer": 161
+              },
+              "updates": 180,
+              "seconds": 5.830214299999994
+            },
+            {
+              "epoch": 6,
+              "loss": 0.4406029913160536,
+              "accuracy": 0.8923611111111112,
+              "negatives": {
+                "adjacent": 202,
+                "layer": 187,
+                "patient": 187
+              },
+              "updates": 216,
+              "seconds": 5.862553999999989
+            },
+            {
+              "epoch": 7,
+              "loss": 0.4722461700439453,
+              "accuracy": 0.8871527777777778,
+              "negatives": {
+                "patient": 161,
+                "layer": 183,
+                "adjacent": 232
+              },
+              "updates": 252,
+              "seconds": 5.926672600000018
+            },
+            {
+              "epoch": 8,
+              "loss": 0.3827397558424208,
+              "accuracy": 0.9019097222222222,
+              "negatives": {
+                "patient": 203,
+                "layer": 177,
+                "adjacent": 196
+              },
+              "updates": 288,
+              "seconds": 5.959764000000007
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.807568179236518,
+              "accuracy": 0.7847222222222222,
+              "negatives": {
+                "patient": 180,
+                "adjacent": 199,
+                "layer": 197
+              },
+              "updates": 36,
+              "seconds": 6.4125108999999725
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5451445049709744,
+              "accuracy": 0.8628472222222222,
+              "negatives": {
+                "adjacent": 177,
+                "layer": 199,
+                "patient": 200
+              },
+              "updates": 72,
+              "seconds": 6.407867100000033
+            },
+            {
+              "epoch": 3,
+              "loss": 0.4863162570529514,
+              "accuracy": 0.8697916666666666,
+              "negatives": {
+                "adjacent": 181,
+                "layer": 193,
+                "patient": 202
+              },
+              "updates": 108,
+              "seconds": 6.452747699999975
+            },
+            {
+              "epoch": 4,
+              "loss": 0.44515260060628253,
+              "accuracy": 0.8862847222222222,
+              "negatives": {
+                "adjacent": 183,
+                "patient": 197,
+                "layer": 196
+              },
+              "updates": 144,
+              "seconds": 6.557223000000022
+            },
+            {
+              "epoch": 5,
+              "loss": 0.457313961452908,
+              "accuracy": 0.8828125,
+              "negatives": {
+                "adjacent": 197,
+                "layer": 184,
+                "patient": 195
+              },
+              "updates": 180,
+              "seconds": 6.453645300000005
+            },
+            {
+              "epoch": 6,
+              "loss": 0.38081685702006024,
+              "accuracy": 0.9079861111111112,
+              "negatives": {
+                "layer": 208,
+                "adjacent": 170,
+                "patient": 198
+              },
+              "updates": 216,
+              "seconds": 6.623037899999986
+            },
+            {
+              "epoch": 7,
+              "loss": 0.3058004379272461,
+              "accuracy": 0.9340277777777778,
+              "negatives": {
+                "patient": 210,
+                "adjacent": 174,
+                "layer": 192
+              },
+              "updates": 252,
+              "seconds": 6.555777000000035
+            },
+            {
+              "epoch": 8,
+              "loss": 0.3353200488620334,
+              "accuracy": 0.9192708333333334,
+              "negatives": {
+                "adjacent": 201,
+                "patient": 178,
+                "layer": 197
+              },
+              "updates": 288,
+              "seconds": 6.6394529000000375
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.828132258521186,
+              "accuracy": 0.7803819444444444,
+              "negatives": {
+                "layer": 162,
+                "patient": 203,
+                "adjacent": 211
+              },
+              "updates": 36,
+              "seconds": 6.057208300000013
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5568074650234647,
+              "accuracy": 0.8489583333333334,
+              "negatives": {
+                "adjacent": 203,
+                "layer": 180,
+                "patient": 193
+              },
+              "updates": 72,
+              "seconds": 5.947276499999987
+            },
+            {
+              "epoch": 3,
+              "loss": 0.461555110083686,
+              "accuracy": 0.8810763888888888,
+              "negatives": {
+                "adjacent": 176,
+                "layer": 191,
+                "patient": 209
+              },
+              "updates": 108,
+              "seconds": 5.907359299999996
+            },
+            {
+              "epoch": 4,
+              "loss": 0.4320078161027696,
+              "accuracy": 0.8862847222222222,
+              "negatives": {
+                "patient": 202,
+                "layer": 180,
+                "adjacent": 194
+              },
+              "updates": 144,
+              "seconds": 5.916853800000013
+            },
+            {
+              "epoch": 5,
+              "loss": 0.4116433726416694,
+              "accuracy": 0.9001736111111112,
+              "negatives": {
+                "patient": 181,
+                "layer": 183,
+                "adjacent": 212
+              },
+              "updates": 180,
+              "seconds": 6.150482199999999
+            },
+            {
+              "epoch": 6,
+              "loss": 0.3615343040890164,
+              "accuracy": 0.9001736111111112,
+              "negatives": {
+                "patient": 207,
+                "adjacent": 180,
+                "layer": 189
+              },
+              "updates": 216,
+              "seconds": 6.068965300000002
+            },
+            {
+              "epoch": 7,
+              "loss": 0.4006562762790256,
+              "accuracy": 0.8923611111111112,
+              "negatives": {
+                "adjacent": 196,
+                "layer": 182,
+                "patient": 198
+              },
+              "updates": 252,
+              "seconds": 6.228870499999971
+            },
+            {
+              "epoch": 8,
+              "loss": 0.372193177541097,
+              "accuracy": 0.9105902777777778,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 193,
+                "patient": 196
+              },
+              "updates": 288,
+              "seconds": 6.124414799999954
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "r1p67a33": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.808281315697564,
+              "accuracy": 0.8029513888888888,
+              "negatives": {
+                "patient": 192,
+                "adjacent": 185,
+                "layer": 199
+              },
+              "updates": 36,
+              "seconds": 6.008300899999995
+            },
+            {
+              "epoch": 2,
+              "loss": 0.6699968973795573,
+              "accuracy": 0.8333333333333334,
+              "negatives": {
+                "patient": 195,
+                "adjacent": 194,
+                "layer": 187
+              },
+              "updates": 72,
+              "seconds": 5.879182300000025
+            },
+            {
+              "epoch": 3,
+              "loss": 0.6197506586710612,
+              "accuracy": 0.8576388888888888,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 202,
+                "patient": 187
+              },
+              "updates": 108,
+              "seconds": 5.991739299999978
+            },
+            {
+              "epoch": 4,
+              "loss": 0.5748054186503092,
+              "accuracy": 0.8732638888888888,
+              "negatives": {
+                "patient": 202,
+                "adjacent": 191,
+                "layer": 183
+              },
+              "updates": 144,
+              "seconds": 5.972628699999973
+            },
+            {
+              "epoch": 5,
+              "loss": 0.5194589296976725,
+              "accuracy": 0.8854166666666666,
+              "negatives": {
+                "patient": 223,
+                "adjacent": 192,
+                "layer": 161
+              },
+              "updates": 180,
+              "seconds": 6.01533569999998
+            },
+            {
+              "epoch": 6,
+              "loss": 0.46951686011420357,
+              "accuracy": 0.8932291666666666,
+              "negatives": {
+                "adjacent": 202,
+                "layer": 187,
+                "patient": 187
+              },
+              "updates": 216,
+              "seconds": 6.028935700000034
+            },
+            {
+              "epoch": 7,
+              "loss": 0.48933230506049263,
+              "accuracy": 0.890625,
+              "negatives": {
+                "patient": 161,
+                "layer": 183,
+                "adjacent": 232
+              },
+              "updates": 252,
+              "seconds": 6.0473969999999895
+            },
+            {
+              "epoch": 8,
+              "loss": 0.38404226303100586,
+              "accuracy": 0.9296875,
+              "negatives": {
+                "patient": 203,
+                "layer": 177,
+                "adjacent": 196
+              },
+              "updates": 288,
+              "seconds": 6.062934999999982
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.8394516309102377,
+              "accuracy": 0.7847222222222222,
+              "negatives": {
+                "patient": 180,
+                "adjacent": 199,
+                "layer": 197
+              },
+              "updates": 36,
+              "seconds": 6.572049300000003
+            },
+            {
+              "epoch": 2,
+              "loss": 0.608040968577067,
+              "accuracy": 0.8637152777777778,
+              "negatives": {
+                "adjacent": 177,
+                "layer": 199,
+                "patient": 200
+              },
+              "updates": 72,
+              "seconds": 6.458454200000006
+            },
+            {
+              "epoch": 3,
+              "loss": 0.5496214230855306,
+              "accuracy": 0.8671875,
+              "negatives": {
+                "adjacent": 181,
+                "layer": 193,
+                "patient": 202
+              },
+              "updates": 108,
+              "seconds": 6.44567619999998
+            },
+            {
+              "epoch": 4,
+              "loss": 0.48891417185465497,
+              "accuracy": 0.8810763888888888,
+              "negatives": {
+                "adjacent": 183,
+                "patient": 197,
+                "layer": 196
+              },
+              "updates": 144,
+              "seconds": 6.384777299999996
+            },
+            {
+              "epoch": 5,
+              "loss": 0.508172247144911,
+              "accuracy": 0.8871527777777778,
+              "negatives": {
+                "adjacent": 197,
+                "layer": 184,
+                "patient": 195
+              },
+              "updates": 180,
+              "seconds": 6.426741400000026
+            },
+            {
+              "epoch": 6,
+              "loss": 0.41253431638081867,
+              "accuracy": 0.9192708333333334,
+              "negatives": {
+                "layer": 208,
+                "adjacent": 170,
+                "patient": 198
+              },
+              "updates": 216,
+              "seconds": 6.809272099999987
+            },
+            {
+              "epoch": 7,
+              "loss": 0.3622032271491157,
+              "accuracy": 0.9279513888888888,
+              "negatives": {
+                "patient": 210,
+                "adjacent": 174,
+                "layer": 192
+              },
+              "updates": 252,
+              "seconds": 6.643285100000014
+            },
+            {
+              "epoch": 8,
+              "loss": 0.3700557549794515,
+              "accuracy": 0.9253472222222222,
+              "negatives": {
+                "adjacent": 201,
+                "patient": 178,
+                "layer": 197
+              },
+              "updates": 288,
+              "seconds": 6.782466099999965
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 1,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.8749775886535645,
+              "accuracy": 0.7907986111111112,
+              "negatives": {
+                "layer": 162,
+                "patient": 203,
+                "adjacent": 211
+              },
+              "updates": 36,
+              "seconds": 6.3280333000000155
+            },
+            {
+              "epoch": 2,
+              "loss": 0.6312180095248752,
+              "accuracy": 0.8489583333333334,
+              "negatives": {
+                "adjacent": 203,
+                "layer": 180,
+                "patient": 193
+              },
+              "updates": 72,
+              "seconds": 6.169825399999979
+            },
+            {
+              "epoch": 3,
+              "loss": 0.5306390656365289,
+              "accuracy": 0.8723958333333334,
+              "negatives": {
+                "adjacent": 176,
+                "layer": 191,
+                "patient": 209
+              },
+              "updates": 108,
+              "seconds": 6.241070799999989
+            },
+            {
+              "epoch": 4,
+              "loss": 0.49114640553792316,
+              "accuracy": 0.8914930555555556,
+              "negatives": {
+                "patient": 202,
+                "layer": 180,
+                "adjacent": 194
+              },
+              "updates": 144,
+              "seconds": 6.349095699999964
+            },
+            {
+              "epoch": 5,
+              "loss": 0.4960842662387424,
+              "accuracy": 0.8802083333333334,
+              "negatives": {
+                "patient": 181,
+                "layer": 183,
+                "adjacent": 212
+              },
+              "updates": 180,
+              "seconds": 6.367368099999965
+            },
+            {
+              "epoch": 6,
+              "loss": 0.4247610569000244,
+              "accuracy": 0.9045138888888888,
+              "negatives": {
+                "patient": 207,
+                "adjacent": 180,
+                "layer": 189
+              },
+              "updates": 216,
+              "seconds": 6.5188556999999605
+            },
+            {
+              "epoch": 7,
+              "loss": 0.3834317790137397,
+              "accuracy": 0.9270833333333334,
+              "negatives": {
+                "adjacent": 196,
+                "layer": 182,
+                "patient": 198
+              },
+              "updates": 252,
+              "seconds": 6.4787555999999995
+            },
+            {
+              "epoch": 8,
+              "loss": 0.36931074990166557,
+              "accuracy": 0.9305555555555556,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 193,
+                "patient": 196
+              },
+              "updates": 288,
+              "seconds": 6.487120199999993
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "r2p25a33": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.8360638088650174,
+              "accuracy": 0.7881944444444444,
+              "negatives": {
+                "patient": 192,
+                "adjacent": 185,
+                "layer": 199
+              },
+              "updates": 36,
+              "seconds": 6.094972199999972
+            },
+            {
+              "epoch": 2,
+              "loss": 0.7165043089124892,
+              "accuracy": 0.8029513888888888,
+              "negatives": {
+                "patient": 195,
+                "adjacent": 194,
+                "layer": 187
+              },
+              "updates": 72,
+              "seconds": 6.083383599999991
+            },
+            {
+              "epoch": 3,
+              "loss": 0.6440807978312174,
+              "accuracy": 0.8116319444444444,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 202,
+                "patient": 187
+              },
+              "updates": 108,
+              "seconds": 6.070440099999985
+            },
+            {
+              "epoch": 4,
+              "loss": 0.6075983577304416,
+              "accuracy": 0.8220486111111112,
+              "negatives": {
+                "patient": 202,
+                "adjacent": 191,
+                "layer": 183
+              },
+              "updates": 144,
+              "seconds": 6.167285400000026
+            },
+            {
+              "epoch": 5,
+              "loss": 0.5637034840053983,
+              "accuracy": 0.8411458333333334,
+              "negatives": {
+                "patient": 223,
+                "adjacent": 192,
+                "layer": 161
+              },
+              "updates": 180,
+              "seconds": 6.0684245999999575
+            },
+            {
+              "epoch": 6,
+              "loss": 0.4992540677388509,
+              "accuracy": 0.8637152777777778,
+              "negatives": {
+                "adjacent": 202,
+                "layer": 187,
+                "patient": 187
+              },
+              "updates": 216,
+              "seconds": 6.1025136999999745
+            },
+            {
+              "epoch": 7,
+              "loss": 0.5943379402160645,
+              "accuracy": 0.8515625,
+              "negatives": {
+                "patient": 161,
+                "layer": 183,
+                "adjacent": 232
+              },
+              "updates": 252,
+              "seconds": 6.136951699999997
+            },
+            {
+              "epoch": 8,
+              "loss": 0.48910241656833225,
+              "accuracy": 0.8697916666666666,
+              "negatives": {
+                "patient": 203,
+                "layer": 177,
+                "adjacent": 196
+              },
+              "updates": 288,
+              "seconds": 6.138200700000027
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.8585401111178927,
+              "accuracy": 0.7699652777777778,
+              "negatives": {
+                "patient": 180,
+                "adjacent": 199,
+                "layer": 197
+              },
+              "updates": 36,
+              "seconds": 6.611917600000027
+            },
+            {
+              "epoch": 2,
+              "loss": 0.6453108257717557,
+              "accuracy": 0.8402777777777778,
+              "negatives": {
+                "adjacent": 177,
+                "layer": 199,
+                "patient": 200
+              },
+              "updates": 72,
+              "seconds": 6.476775099999998
+            },
+            {
+              "epoch": 3,
+              "loss": 0.629535092247857,
+              "accuracy": 0.8298611111111112,
+              "negatives": {
+                "adjacent": 181,
+                "layer": 193,
+                "patient": 202
+              },
+              "updates": 108,
+              "seconds": 6.475117300000022
+            },
+            {
+              "epoch": 4,
+              "loss": 0.5850933922661675,
+              "accuracy": 0.8420138888888888,
+              "negatives": {
+                "adjacent": 183,
+                "patient": 197,
+                "layer": 196
+              },
+              "updates": 144,
+              "seconds": 6.362050899999986
+            },
+            {
+              "epoch": 5,
+              "loss": 0.5678659545050727,
+              "accuracy": 0.8576388888888888,
+              "negatives": {
+                "adjacent": 197,
+                "layer": 184,
+                "patient": 195
+              },
+              "updates": 180,
+              "seconds": 6.296780500000011
+            },
+            {
+              "epoch": 6,
+              "loss": 0.5079034169514974,
+              "accuracy": 0.8767361111111112,
+              "negatives": {
+                "layer": 208,
+                "adjacent": 170,
+                "patient": 198
+              },
+              "updates": 216,
+              "seconds": 6.313298000000032
+            },
+            {
+              "epoch": 7,
+              "loss": 0.47049538294474286,
+              "accuracy": 0.8767361111111112,
+              "negatives": {
+                "patient": 210,
+                "adjacent": 174,
+                "layer": 192
+              },
+              "updates": 252,
+              "seconds": 6.580709200000001
+            },
+            {
+              "epoch": 8,
+              "loss": 0.5030102199978299,
+              "accuracy": 0.8741319444444444,
+              "negatives": {
+                "adjacent": 201,
+                "patient": 178,
+                "layer": 197
+              },
+              "updates": 288,
+              "seconds": 6.50278179999998
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.25
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.9034619861178927,
+              "accuracy": 0.7612847222222222,
+              "negatives": {
+                "layer": 162,
+                "patient": 203,
+                "adjacent": 211
+              },
+              "updates": 36,
+              "seconds": 6.179940999999985
+            },
+            {
+              "epoch": 2,
+              "loss": 0.7003263897365994,
+              "accuracy": 0.8020833333333334,
+              "negatives": {
+                "adjacent": 203,
+                "layer": 180,
+                "patient": 193
+              },
+              "updates": 72,
+              "seconds": 6.021400900000003
+            },
+            {
+              "epoch": 3,
+              "loss": 0.599590884314643,
+              "accuracy": 0.8394097222222222,
+              "negatives": {
+                "adjacent": 176,
+                "layer": 191,
+                "patient": 209
+              },
+              "updates": 108,
+              "seconds": 6.139862300000004
+            },
+            {
+              "epoch": 4,
+              "loss": 0.6101037661234537,
+              "accuracy": 0.8272569444444444,
+              "negatives": {
+                "patient": 202,
+                "layer": 180,
+                "adjacent": 194
+              },
+              "updates": 144,
+              "seconds": 6.1494813999999565
+            },
+            {
+              "epoch": 5,
+              "loss": 0.5648358662923177,
+              "accuracy": 0.8463541666666666,
+              "negatives": {
+                "patient": 181,
+                "layer": 183,
+                "adjacent": 212
+              },
+              "updates": 180,
+              "seconds": 6.158683399999973
+            },
+            {
+              "epoch": 6,
+              "loss": 0.5009974903530545,
+              "accuracy": 0.8637152777777778,
+              "negatives": {
+                "patient": 207,
+                "adjacent": 180,
+                "layer": 189
+              },
+              "updates": 216,
+              "seconds": 6.121197699999982
+            },
+            {
+              "epoch": 7,
+              "loss": 0.5688329272800021,
+              "accuracy": 0.8480902777777778,
+              "negatives": {
+                "adjacent": 196,
+                "layer": 182,
+                "patient": 198
+              },
+              "updates": 252,
+              "seconds": 6.223008300000004
+            },
+            {
+              "epoch": 8,
+              "loss": 0.522805372873942,
+              "accuracy": 0.8637152777777778,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 193,
+                "patient": 196
+              },
+              "updates": 288,
+              "seconds": 6.311480700000004
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "r2p67a33": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.8826280170016818,
+              "accuracy": 0.7873263888888888,
+              "negatives": {
+                "patient": 192,
+                "adjacent": 185,
+                "layer": 199
+              },
+              "updates": 36,
+              "seconds": 6.182369400000027
+            },
+            {
+              "epoch": 2,
+              "loss": 0.730867862701416,
+              "accuracy": 0.828125,
+              "negatives": {
+                "patient": 195,
+                "adjacent": 194,
+                "layer": 187
+              },
+              "updates": 72,
+              "seconds": 6.176382200000035
+            },
+            {
+              "epoch": 3,
+              "loss": 0.7049482133653429,
+              "accuracy": 0.8333333333333334,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 202,
+                "patient": 187
+              },
+              "updates": 108,
+              "seconds": 6.166808900000035
+            },
+            {
+              "epoch": 4,
+              "loss": 0.6641071107652452,
+              "accuracy": 0.8489583333333334,
+              "negatives": {
+                "patient": 202,
+                "adjacent": 191,
+                "layer": 183
+              },
+              "updates": 144,
+              "seconds": 6.1412462999999775
+            },
+            {
+              "epoch": 5,
+              "loss": 0.6262834866841634,
+              "accuracy": 0.8454861111111112,
+              "negatives": {
+                "patient": 223,
+                "adjacent": 192,
+                "layer": 161
+              },
+              "updates": 180,
+              "seconds": 6.233281299999987
+            },
+            {
+              "epoch": 6,
+              "loss": 0.6009371545579698,
+              "accuracy": 0.8463541666666666,
+              "negatives": {
+                "adjacent": 202,
+                "layer": 187,
+                "patient": 187
+              },
+              "updates": 216,
+              "seconds": 6.2439119000000005
+            },
+            {
+              "epoch": 7,
+              "loss": 0.6350468529595269,
+              "accuracy": 0.8489583333333334,
+              "negatives": {
+                "patient": 161,
+                "layer": 183,
+                "adjacent": 232
+              },
+              "updates": 252,
+              "seconds": 6.2554152999999815
+            },
+            {
+              "epoch": 8,
+              "loss": 0.5270409054226346,
+              "accuracy": 0.8784722222222222,
+              "negatives": {
+                "patient": 203,
+                "layer": 177,
+                "adjacent": 196
+              },
+              "updates": 288,
+              "seconds": 6.2088571999999544
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.9089852439032661,
+              "accuracy": 0.7708333333333334,
+              "negatives": {
+                "patient": 180,
+                "adjacent": 199,
+                "layer": 197
+              },
+              "updates": 36,
+              "seconds": 6.249017999999978
+            },
+            {
+              "epoch": 2,
+              "loss": 0.6764107280307345,
+              "accuracy": 0.84375,
+              "negatives": {
+                "adjacent": 177,
+                "layer": 199,
+                "patient": 200
+              },
+              "updates": 72,
+              "seconds": 5.926086600000019
+            },
+            {
+              "epoch": 3,
+              "loss": 0.6603337393866645,
+              "accuracy": 0.8515625,
+              "negatives": {
+                "adjacent": 181,
+                "layer": 193,
+                "patient": 202
+              },
+              "updates": 108,
+              "seconds": 6.158278399999972
+            },
+            {
+              "epoch": 4,
+              "loss": 0.6274011929829916,
+              "accuracy": 0.8567708333333334,
+              "negatives": {
+                "adjacent": 183,
+                "patient": 197,
+                "layer": 196
+              },
+              "updates": 144,
+              "seconds": 6.067443000000026
+            },
+            {
+              "epoch": 5,
+              "loss": 0.6280261675516764,
+              "accuracy": 0.8506944444444444,
+              "negatives": {
+                "adjacent": 197,
+                "layer": 184,
+                "patient": 195
+              },
+              "updates": 180,
+              "seconds": 6.209105799999975
+            },
+            {
+              "epoch": 6,
+              "loss": 0.5624844233194987,
+              "accuracy": 0.8645833333333334,
+              "negatives": {
+                "layer": 208,
+                "adjacent": 170,
+                "patient": 198
+              },
+              "updates": 216,
+              "seconds": 6.133158299999991
+            },
+            {
+              "epoch": 7,
+              "loss": 0.5254229439629449,
+              "accuracy": 0.8741319444444444,
+              "negatives": {
+                "patient": 210,
+                "adjacent": 174,
+                "layer": 192
+              },
+              "updates": 252,
+              "seconds": 6.2433264999999665
+            },
+            {
+              "epoch": 8,
+              "loss": 0.5519009166293674,
+              "accuracy": 0.8680555555555556,
+              "negatives": {
+                "adjacent": 201,
+                "patient": 178,
+                "layer": 197
+              },
+              "updates": 288,
+              "seconds": 6.2405089999999745
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dc",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 2,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "base",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.9604825973510742,
+              "accuracy": 0.7638888888888888,
+              "negatives": {
+                "layer": 162,
+                "patient": 203,
+                "adjacent": 211
+              },
+              "updates": 36,
+              "seconds": 6.337321499999973
+            },
+            {
+              "epoch": 2,
+              "loss": 0.7473560439215766,
+              "accuracy": 0.8211805555555556,
+              "negatives": {
+                "adjacent": 203,
+                "layer": 180,
+                "patient": 193
+              },
+              "updates": 72,
+              "seconds": 6.117841100000021
+            },
+            {
+              "epoch": 3,
+              "loss": 0.6485835181342231,
+              "accuracy": 0.8515625,
+              "negatives": {
+                "adjacent": 176,
+                "layer": 191,
+                "patient": 209
+              },
+              "updates": 108,
+              "seconds": 6.15278040000004
+            },
+            {
+              "epoch": 4,
+              "loss": 0.6894376542833116,
+              "accuracy": 0.8263888888888888,
+              "negatives": {
+                "patient": 202,
+                "layer": 180,
+                "adjacent": 194
+              },
+              "updates": 144,
+              "seconds": 6.253457200000014
+            },
+            {
+              "epoch": 5,
+              "loss": 0.6825415293375651,
+              "accuracy": 0.8194444444444444,
+              "negatives": {
+                "patient": 181,
+                "layer": 183,
+                "adjacent": 212
+              },
+              "updates": 180,
+              "seconds": 6.181887499999959
+            },
+            {
+              "epoch": 6,
+              "loss": 0.6068069669935439,
+              "accuracy": 0.8472222222222222,
+              "negatives": {
+                "patient": 207,
+                "adjacent": 180,
+                "layer": 189
+              },
+              "updates": 216,
+              "seconds": 6.342490499999997
+            },
+            {
+              "epoch": 7,
+              "loss": 0.6133491728040907,
+              "accuracy": 0.828125,
+              "negatives": {
+                "adjacent": 196,
+                "layer": 182,
+                "patient": 198
+              },
+              "updates": 252,
+              "seconds": 6.334510000000023
+            },
+            {
+              "epoch": 8,
+              "loss": 0.5957643720838759,
+              "accuracy": 0.8420138888888888,
+              "negatives": {
+                "layer": 187,
+                "adjacent": 193,
+                "patient": 196
+              },
+              "updates": 288,
+              "seconds": 6.392522300000053
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ]
+    }
+  },
+  "dt": {
+    "fit": {
+      "environment": {
+        "python": "3.8.20",
+        "torch": "1.9.0+cu111",
+        "cuda": "11.1",
+        "device": "cuda:0",
+        "backend": "single",
+        "amp": "off",
+        "tf32": false,
+        "rank": 0,
+        "world_size": 1,
+        "nccl_p2p_disable": null,
+        "visible": null,
+        "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "capability": [
+          8,
+          9
+        ],
+        "arch_list": [
+          "sm_37",
+          "sm_50",
+          "sm_60",
+          "sm_61",
+          "sm_70",
+          "sm_75",
+          "sm_80",
+          "sm_86",
+          "compute_37"
+        ],
+        "exact_sm": false,
+        "cudnn": 8005,
+        "nccl": null,
+        "driver": "560.94",
+        "kernel": "torch.float32"
+      },
+      "catalog": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+      "excluded": 162,
+      "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167",
+      "sites": {
+        "A": {
+          "Guys": 14,
+          "HH": 7,
+          "IOP": 3
+        },
+        "B": {
+          "Guys": 14,
+          "HH": 7,
+          "IOP": 3
+        }
+      }
+    },
+    "screen": {
+      "catalog": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+      "excluded": 162,
+      "cohort": "5c82e70ea93311d25fbfc7b7992baf3dcd88511225d796163bae1e434ee78d7b",
+      "sites": {
+        "A": {
+          "Guys": 5,
+          "HH": 2,
+          "IOP": 1
+        },
+        "B": {
+          "Guys": 5,
+          "HH": 2,
+          "IOP": 1
+        }
+      }
+    },
+    "confirm": {
+      "catalog": "11d43cb96efbeda73a0c37188840ac7ff574e82c8b2a1860d8a0ada6b343ad6d",
+      "excluded": 162,
+      "cohort": "1c69d3f752d9a72648f2282fb52155371245fa34936cd36967469e3d13cf2eb4",
+      "sites": {
+        "A": {
+          "Guys": 9,
+          "HH": 5,
+          "IOP": 2
+        },
+        "B": {
+          "Guys": 9,
+          "HH": 5,
+          "IOP": 2
+        }
+      }
+    },
+    "training": {
+      "rich": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.5605009926689996,
+              "accuracy": 0.7118055555555556,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 3.355317600000001
+            },
+            {
+              "epoch": 2,
+              "loss": 0.3808793756696913,
+              "accuracy": 0.84375,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.4504014999999981
+            },
+            {
+              "epoch": 3,
+              "loss": 0.3388088014390733,
+              "accuracy": 0.8576388888888888,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.4973002000000015
+            },
+            {
+              "epoch": 4,
+              "loss": 0.27649230427212185,
+              "accuracy": 0.9027777777777778,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.5475627000000003
+            },
+            {
+              "epoch": 5,
+              "loss": 0.24033490816752115,
+              "accuracy": 0.9184027777777778,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.4885631000000004
+            },
+            {
+              "epoch": 6,
+              "loss": 0.19454623593224418,
+              "accuracy": 0.9392361111111112,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.5720536000000003
+            },
+            {
+              "epoch": 7,
+              "loss": 0.14176330301496717,
+              "accuracy": 0.9583333333333334,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.7862380999999985
+            },
+            {
+              "epoch": 8,
+              "loss": 0.177753660413954,
+              "accuracy": 0.9270833333333334,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.7208996999999968
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6245431900024414,
+              "accuracy": 0.6440972222222222,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.6268737999999985
+            },
+            {
+              "epoch": 2,
+              "loss": 0.46400393380059135,
+              "accuracy": 0.7934027777777778,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.471363199999999
+            },
+            {
+              "epoch": 3,
+              "loss": 0.3467067877451579,
+              "accuracy": 0.8697916666666666,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.4827161000000046
+            },
+            {
+              "epoch": 4,
+              "loss": 0.25615326563517254,
+              "accuracy": 0.9131944444444444,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.5050435999999934
+            },
+            {
+              "epoch": 5,
+              "loss": 0.24272261725531685,
+              "accuracy": 0.9114583333333334,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.4818235999999985
+            },
+            {
+              "epoch": 6,
+              "loss": 0.21062285370296902,
+              "accuracy": 0.9184027777777778,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.4504771000000005
+            },
+            {
+              "epoch": 7,
+              "loss": 0.1733565198050605,
+              "accuracy": 0.9427083333333334,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.706114999999997
+            },
+            {
+              "epoch": 8,
+              "loss": 0.1476727326711019,
+              "accuracy": 0.9565972222222222,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.5701064000000002
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6264292399088541,
+              "accuracy": 0.6493055555555556,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.8957081000000073
+            },
+            {
+              "epoch": 2,
+              "loss": 0.43948353661431205,
+              "accuracy": 0.8090277777777778,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.6089676999999938
+            },
+            {
+              "epoch": 3,
+              "loss": 0.413513633939955,
+              "accuracy": 0.8263888888888888,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.6776434000000222
+            },
+            {
+              "epoch": 4,
+              "loss": 0.3993966049618191,
+              "accuracy": 0.8298611111111112,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.6220687999999939
+            },
+            {
+              "epoch": 5,
+              "loss": 0.33688296212090385,
+              "accuracy": 0.8628472222222222,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.5918279999999925
+            },
+            {
+              "epoch": 6,
+              "loss": 0.30028573671976727,
+              "accuracy": 0.8854166666666666,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.5394567999999822
+            },
+            {
+              "epoch": 7,
+              "loss": 0.2827099429236518,
+              "accuracy": 0.8923611111111112,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.60495259999999
+            },
+            {
+              "epoch": 8,
+              "loss": 0.31458089086744523,
+              "accuracy": 0.8784722222222222,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.982665400000002
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "rich_low": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_low",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.5840600331624349,
+              "accuracy": 0.6961805555555556,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.710014000000001
+            },
+            {
+              "epoch": 2,
+              "loss": 0.3970921039581299,
+              "accuracy": 0.8611111111111112,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.4468390000000042
+            },
+            {
+              "epoch": 3,
+              "loss": 0.35758646329243976,
+              "accuracy": 0.8472222222222222,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.4559343999999967
+            },
+            {
+              "epoch": 4,
+              "loss": 0.26641050974527997,
+              "accuracy": 0.9131944444444444,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.5094609000000005
+            },
+            {
+              "epoch": 5,
+              "loss": 0.21839173634847006,
+              "accuracy": 0.9322916666666666,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.4703865000000036
+            },
+            {
+              "epoch": 6,
+              "loss": 0.21030056476593018,
+              "accuracy": 0.9322916666666666,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.5406408000000056
+            },
+            {
+              "epoch": 7,
+              "loss": 0.14601378970676,
+              "accuracy": 0.9548611111111112,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.5784929000000005
+            },
+            {
+              "epoch": 8,
+              "loss": 0.13208158810933432,
+              "accuracy": 0.9565972222222222,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.5447127999999992
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_low",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6417489051818848,
+              "accuracy": 0.6319444444444444,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.592732600000005
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5409454239739312,
+              "accuracy": 0.75,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.5032522999999998
+            },
+            {
+              "epoch": 3,
+              "loss": 0.3851737976074219,
+              "accuracy": 0.8333333333333334,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.496240599999993
+            },
+            {
+              "epoch": 4,
+              "loss": 0.31053808000352645,
+              "accuracy": 0.8854166666666666,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.5072925000000055
+            },
+            {
+              "epoch": 5,
+              "loss": 0.24995125664605033,
+              "accuracy": 0.9097222222222222,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.446430399999997
+            },
+            {
+              "epoch": 6,
+              "loss": 0.18822500440809461,
+              "accuracy": 0.9427083333333334,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.6563342999999975
+            },
+            {
+              "epoch": 7,
+              "loss": 0.17878414524926078,
+              "accuracy": 0.9427083333333334,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.4537259000000091
+            },
+            {
+              "epoch": 8,
+              "loss": 0.15628990862104628,
+              "accuracy": 0.9513888888888888,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.7266852000000057
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_low",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6415106985304091,
+              "accuracy": 0.6232638888888888,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.8051533999999947
+            },
+            {
+              "epoch": 2,
+              "loss": 0.4852980507744683,
+              "accuracy": 0.7899305555555556,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.613601200000005
+            },
+            {
+              "epoch": 3,
+              "loss": 0.44528431362575954,
+              "accuracy": 0.8090277777777778,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.6626415000000065
+            },
+            {
+              "epoch": 4,
+              "loss": 0.4182141621907552,
+              "accuracy": 0.8211805555555556,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.645594200000005
+            },
+            {
+              "epoch": 5,
+              "loss": 0.3680284553103977,
+              "accuracy": 0.8541666666666666,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.5944070000000181
+            },
+            {
+              "epoch": 6,
+              "loss": 0.32883903715345597,
+              "accuracy": 0.875,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.6703052999999954
+            },
+            {
+              "epoch": 7,
+              "loss": 0.30486808882819283,
+              "accuracy": 0.8871527777777778,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.7017437000000086
+            },
+            {
+              "epoch": 8,
+              "loss": 0.38486846288045246,
+              "accuracy": 0.859375,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.908379300000007
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "rich_high": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_high",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.5949742529127333,
+              "accuracy": 0.6788194444444444,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.9328933999999975
+            },
+            {
+              "epoch": 2,
+              "loss": 0.40419602394104004,
+              "accuracy": 0.8350694444444444,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.468056599999997
+            },
+            {
+              "epoch": 3,
+              "loss": 0.35768866539001465,
+              "accuracy": 0.8559027777777778,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.453234099999996
+            },
+            {
+              "epoch": 4,
+              "loss": 0.2857306268480089,
+              "accuracy": 0.8958333333333334,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.6666827999999967
+            },
+            {
+              "epoch": 5,
+              "loss": 0.24093741840786403,
+              "accuracy": 0.9079861111111112,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.5668144999999996
+            },
+            {
+              "epoch": 6,
+              "loss": 0.22607514593336317,
+              "accuracy": 0.921875,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.5158845999999997
+            },
+            {
+              "epoch": 7,
+              "loss": 0.1649151643117269,
+              "accuracy": 0.9548611111111112,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.5274156000000048
+            },
+            {
+              "epoch": 8,
+              "loss": 0.15015196800231934,
+              "accuracy": 0.9496527777777778,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.5518818000000039
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_high",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6467262903849283,
+              "accuracy": 0.625,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.832376900000014
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5052105055914985,
+              "accuracy": 0.765625,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.5859491000000219
+            },
+            {
+              "epoch": 3,
+              "loss": 0.37227627966139054,
+              "accuracy": 0.8472222222222222,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.5677353000000096
+            },
+            {
+              "epoch": 4,
+              "loss": 0.29227172003852,
+              "accuracy": 0.9045138888888888,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.6079349999999977
+            },
+            {
+              "epoch": 5,
+              "loss": 0.24618122312757704,
+              "accuracy": 0.9045138888888888,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.595502300000021
+            },
+            {
+              "epoch": 6,
+              "loss": 0.2189717557695177,
+              "accuracy": 0.9253472222222222,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.466209900000024
+            },
+            {
+              "epoch": 7,
+              "loss": 0.1936463647418552,
+              "accuracy": 0.9409722222222222,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.5361417999999958
+            },
+            {
+              "epoch": 8,
+              "loss": 0.17245173454284668,
+              "accuracy": 0.9427083333333334,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.5714313000000004
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_high",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6495453516642252,
+              "accuracy": 0.6284722222222222,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 2.490736599999991
+            },
+            {
+              "epoch": 2,
+              "loss": 0.502427895863851,
+              "accuracy": 0.7795138888888888,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.9211444000000029
+            },
+            {
+              "epoch": 3,
+              "loss": 0.4711907174852159,
+              "accuracy": 0.8055555555555556,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.8739922000000035
+            },
+            {
+              "epoch": 4,
+              "loss": 0.435782962375217,
+              "accuracy": 0.7934027777777778,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.9863024999999936
+            },
+            {
+              "epoch": 5,
+              "loss": 0.3842741118537055,
+              "accuracy": 0.8298611111111112,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.9973097999999823
+            },
+            {
+              "epoch": 6,
+              "loss": 0.336647907892863,
+              "accuracy": 0.8628472222222222,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 2.0448380999999927
+            },
+            {
+              "epoch": 7,
+              "loss": 0.2938303417629666,
+              "accuracy": 0.8993055555555556,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 2.0064239000000157
+            },
+            {
+              "epoch": 8,
+              "loss": 0.2860602272881402,
+              "accuracy": 0.8802083333333334,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 2.1256091999999853
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "rich_wide": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_wide",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6142894956800673,
+              "accuracy": 0.6614583333333334,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.6673530999999997
+            },
+            {
+              "epoch": 2,
+              "loss": 0.42800119188096786,
+              "accuracy": 0.8211805555555556,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.5691704000000044
+            },
+            {
+              "epoch": 3,
+              "loss": 0.37447632683648,
+              "accuracy": 0.8489583333333334,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.516349599999998
+            },
+            {
+              "epoch": 4,
+              "loss": 0.2759607897864448,
+              "accuracy": 0.8993055555555556,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.6078927000000078
+            },
+            {
+              "epoch": 5,
+              "loss": 0.22014405992296007,
+              "accuracy": 0.921875,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.5180708000000038
+            },
+            {
+              "epoch": 6,
+              "loss": 0.22558906343248156,
+              "accuracy": 0.9236111111111112,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.4812952999999993
+            },
+            {
+              "epoch": 7,
+              "loss": 0.14613893296983507,
+              "accuracy": 0.953125,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.4932704
+            },
+            {
+              "epoch": 8,
+              "loss": 0.1371641688876682,
+              "accuracy": 0.9565972222222222,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.5724526999999995
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_wide",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.65969361199273,
+              "accuracy": 0.6059027777777778,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 2.05929900000001
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5362357563442655,
+              "accuracy": 0.7569444444444444,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.6377937000000031
+            },
+            {
+              "epoch": 3,
+              "loss": 0.37989505132039386,
+              "accuracy": 0.828125,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.8177651999999966
+            },
+            {
+              "epoch": 4,
+              "loss": 0.2917494508955214,
+              "accuracy": 0.9045138888888888,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.856420600000007
+            },
+            {
+              "epoch": 5,
+              "loss": 0.24320480558607313,
+              "accuracy": 0.8993055555555556,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.5942178999999896
+            },
+            {
+              "epoch": 6,
+              "loss": 0.20015353626675075,
+              "accuracy": 0.9392361111111112,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.6344892999999843
+            },
+            {
+              "epoch": 7,
+              "loss": 0.18564208348592123,
+              "accuracy": 0.9392361111111112,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.6658139999999833
+            },
+            {
+              "epoch": 8,
+              "loss": 0.18327163325415718,
+              "accuracy": 0.9392361111111112,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.666787200000016
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_wide",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6660729514227973,
+              "accuracy": 0.609375,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 2.2670437000000163
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5387617746988932,
+              "accuracy": 0.7552083333333334,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.892412500000006
+            },
+            {
+              "epoch": 3,
+              "loss": 0.4842725859747993,
+              "accuracy": 0.7881944444444444,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.7111464000000183
+            },
+            {
+              "epoch": 4,
+              "loss": 0.4280606375800239,
+              "accuracy": 0.8090277777777778,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.971349900000007
+            },
+            {
+              "epoch": 5,
+              "loss": 0.35572168562147355,
+              "accuracy": 0.8680555555555556,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 2.098245800000001
+            },
+            {
+              "epoch": 6,
+              "loss": 0.3294830057356093,
+              "accuracy": 0.875,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.8473676000000125
+            },
+            {
+              "epoch": 7,
+              "loss": 0.30953341060214573,
+              "accuracy": 0.8871527777777778,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.6762410999999986
+            },
+            {
+              "epoch": 8,
+              "loss": 0.29239993625217015,
+              "accuracy": 0.875,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.6411039000000187
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ],
+      "rich_log": [
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 0,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_log",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6072449684143066,
+              "accuracy": 0.6684027777777778,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.6059610000000077
+            },
+            {
+              "epoch": 2,
+              "loss": 0.4337245888180203,
+              "accuracy": 0.8159722222222222,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.456450799999999
+            },
+            {
+              "epoch": 3,
+              "loss": 0.3387331962585449,
+              "accuracy": 0.8715277777777778,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.5058776999999992
+            },
+            {
+              "epoch": 4,
+              "loss": 0.26834577984280056,
+              "accuracy": 0.9097222222222222,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.5404757999999958
+            },
+            {
+              "epoch": 5,
+              "loss": 0.22864249017503527,
+              "accuracy": 0.921875,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.468310399999993
+            },
+            {
+              "epoch": 6,
+              "loss": 0.2293459044562446,
+              "accuracy": 0.9184027777777778,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.4626666000000057
+            },
+            {
+              "epoch": 7,
+              "loss": 0.14833389388190377,
+              "accuracy": 0.9548611111111112,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.4892163000000096
+            },
+            {
+              "epoch": 8,
+              "loss": 0.13350754313998753,
+              "accuracy": 0.9565972222222222,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.4530756000000054
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 1,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_log",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6584960619608561,
+              "accuracy": 0.6041666666666666,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.7063267999999994
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5342875056796603,
+              "accuracy": 0.7430555555555556,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.544904200000019
+            },
+            {
+              "epoch": 3,
+              "loss": 0.3758600287967258,
+              "accuracy": 0.8524305555555556,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.6624755999999934
+            },
+            {
+              "epoch": 4,
+              "loss": 0.29124879837036133,
+              "accuracy": 0.9027777777777778,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.6785222000000033
+            },
+            {
+              "epoch": 5,
+              "loss": 0.24260221587287056,
+              "accuracy": 0.9045138888888888,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.6275221000000215
+            },
+            {
+              "epoch": 6,
+              "loss": 0.17671959929996067,
+              "accuracy": 0.9548611111111112,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.7154644000000019
+            },
+            {
+              "epoch": 7,
+              "loss": 0.19589808252122667,
+              "accuracy": 0.9322916666666666,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.604610799999989
+            },
+            {
+              "epoch": 8,
+              "loss": 0.14024444421132407,
+              "accuracy": 0.9670138888888888,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.7071486000000107
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        },
+        {
+          "options": {
+            "device": "cuda",
+            "dataroot": "dataset/IXI_APPEND",
+            "name": "flowsb_v3",
+            "seed": 2,
+            "batch_size": 8,
+            "num_workers": 0,
+            "timeout_minutes": 60,
+            "amp_mode": "off",
+            "fast_kernels": false,
+            "size": 256,
+            "lr": 0.0002,
+            "epochs": 8,
+            "checkpoints_dir": "checkpoints",
+            "resume": null,
+            "scorer": "dt",
+            "width": 16,
+            "depth": 4,
+            "holdout": 0.2,
+            "split_seed": 0,
+            "no_adjacent": false
+          },
+          "policy": {
+            "radius": 0,
+            "adjacent_rate": 0.3333333333333333,
+            "style": "rich_log",
+            "shift_probability": 0.6666666666666666
+          },
+          "log": [
+            {
+              "epoch": 1,
+              "loss": 0.6658080418904623,
+              "accuracy": 0.6059027777777778,
+              "negatives": {},
+              "updates": 36,
+              "seconds": 1.8190314
+            },
+            {
+              "epoch": 2,
+              "loss": 0.5516155560811361,
+              "accuracy": 0.7413194444444444,
+              "negatives": {},
+              "updates": 72,
+              "seconds": 1.5302052999999773
+            },
+            {
+              "epoch": 3,
+              "loss": 0.49926508797539604,
+              "accuracy": 0.7777777777777778,
+              "negatives": {},
+              "updates": 108,
+              "seconds": 1.5075108999999998
+            },
+            {
+              "epoch": 4,
+              "loss": 0.4731203185187446,
+              "accuracy": 0.7934027777777778,
+              "negatives": {},
+              "updates": 144,
+              "seconds": 1.5189037000000098
+            },
+            {
+              "epoch": 5,
+              "loss": 0.41740237341986763,
+              "accuracy": 0.8125,
+              "negatives": {},
+              "updates": 180,
+              "seconds": 1.6242461999999591
+            },
+            {
+              "epoch": 6,
+              "loss": 0.38008787896898055,
+              "accuracy": 0.8506944444444444,
+              "negatives": {},
+              "updates": 216,
+              "seconds": 1.602320500000019
+            },
+            {
+              "epoch": 7,
+              "loss": 0.29475771056281197,
+              "accuracy": 0.8940972222222222,
+              "negatives": {},
+              "updates": 252,
+              "seconds": 1.507946899999979
+            },
+            {
+              "epoch": 8,
+              "loss": 0.3055721918741862,
+              "accuracy": 0.8819444444444444,
+              "negatives": {},
+              "updates": 288,
+              "seconds": 1.5119285000000104
+            }
+          ],
+          "commit": "d4e37eb9ba0e58b746f33f8eddfa8f7ca22c79f9",
+          "cohort": "1231d9b7fdab5f8ea5405fe9216af2e569c3a075835a7924fe8df5b87b022167"
+        }
+      ]
+    }
+  }
+}

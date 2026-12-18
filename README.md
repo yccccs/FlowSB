@@ -1,5 +1,7 @@
 # FlowSB V3
 
+[DC 位移分离实验与 DT 模态不对称性](reports/V3_FACTORIAL.md) · [复现方法](reports/V3_FACTORIAL_METHODS.md) · [测试记录](reports/v3_factorial/unittest.log)。独立研究使用预配准 IXI_APPEND 训练子集，未替换正式默认策略。
+
 [DT、DC 预训练增强研究](reports/V3_PRETRAIN_STUDY.md) · [文献依据与复现实验](reports/V3_PRETRAIN_METHODS.md)。候选策略位于 `experiments/`，预训练的增强策略保持不变。
 
 严格非配对脑 MRI T1 ↔ T2 转换。V3 用两个独立的时间条件 Spatial VAE–ResNet 预测随机端点，通过像素空间高斯桥更新状态。训练、预训练、验证和测试均使用 `python -m flowsb.…` 入口。根目录 `train.py`、`test.py` 保留给 [V2](README_V2.md)。V1、V2 的检查点不能作为 V3 输入。
