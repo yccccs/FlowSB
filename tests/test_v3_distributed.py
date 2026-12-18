@@ -1,6 +1,7 @@
 """CPU/Gloo unittest or torchrun -m tests.test_v3_distributed on CUDA/NCCL."""
 import os
 import json
+import socket
 import sys
 import tempfile
 import unittest
@@ -142,10 +143,10 @@ def full_run(world, root):
     assert last['metrics']['BtoA']['0']['slices']==3 and last['dc_train_probe']
 
 
-def worker(rank,root):
+def worker(rank,root,port):
     torch.set_num_threads(1)
     dist.init_process_group('gloo',rank=rank,world_size=2,timeout=timedelta(seconds=120),
-                            init_method=(Path(root)/'rendezvous').resolve().as_uri())
+                            init_method=f'tcp://127.0.0.1:{port}')
     try:
         world = World('cpu',rank,2)
         exercise(world,tiny(),root)
@@ -158,7 +159,11 @@ class Distributed(unittest.TestCase):
     def test_two_ranks(self):
         with tempfile.TemporaryDirectory(dir='.') as root:
             fixture(root)
-            mp.spawn(worker,args=(str(Path(root).resolve()),),nprocs=2,join=True)
+            # Match the local launcher and avoid intermittent Windows FileStore errors.
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0))
+                port = sock.getsockname()[1]
+            mp.spawn(worker,args=(str(Path(root).resolve()),port),nprocs=2,join=True)
 
 
 if __name__ == '__main__':

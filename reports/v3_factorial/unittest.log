@@ -1,0 +1,128 @@
+Progress bars omitted. Local paths and loopback address redacted.
+
+python -B -X faulthandler -m unittest discover -s tests -v
+test_best_uses_clipped_validation_score (test_evaluation.BestCheckpointTests) ... ok
+test_resume_resets_only_legacy_raw_score (test_evaluation.BestCheckpointTests) ... ok
+test_evaluation_aggregates_amplitude_and_preserves_raw_predictions (test_evaluation.EvaluationTests) ... ok
+test_metrics_use_clipped_float_prediction (test_evaluation.EvaluationTests) ... ok
+test_range_magnitude_and_in_range_zero (test_evaluation.EvaluationTests) ... ok
+test_control_inputs (test_factorial.Factorial) ... ok
+test_gamma_reuses_all_other_draws (test_factorial.Factorial) ... ok
+test_matched_negatives_and_geometry (test_factorial.Factorial) ... ok
+test_no_reuse (test_factorial.Factorial) ... ok
+test_rates_and_calibration_use_screen_only (test_factorial.Factorial) ... ok
+test_corrected_endpoints_and_boundary (test_flowsb.BridgeTests) ... ok
+test_cross_loss_expectation_does_not_penalize_variance (test_flowsb.BridgeTests) ... ok
+test_endpoint_identity (test_flowsb.BridgeTests) ... ok
+test_final_variance_zero (test_flowsb.BridgeTests) ... ok
+test_gaussian_conditional_fields (test_flowsb.BridgeTests) ... ok
+test_grid_and_single_step (test_flowsb.BridgeTests) ... ok
+test_grid_symmetry_and_endpoint_density (test_flowsb.BridgeTests) ... ok
+test_transition_mean_and_variance_both_directions (test_flowsb.BridgeTests) ... ok
+test_all_losses_update_shared_generator (test_flowsb.ModelTests) ... ok
+test_batch_two_and_single_bridge_step (test_flowsb.ModelTests) ... ok
+test_checkpoint_replays_next_update (test_flowsb.ModelTests) ... ok
+test_checkpoint_version_and_inference_noise_head (test_flowsb.ModelTests) ... ok
+test_cycle_same_latent_and_gradients_through_both_calls (test_flowsb.ModelTests) ... ok
+test_deterministic_sampling_reuses_z (test_flowsb.ModelTests) ... ok
+test_each_loss_has_gradient_in_both_directions (test_flowsb.ModelTests) ... ok
+test_evaluation_restores_rng_and_training_mode (test_flowsb.ModelTests) ... ok
+test_fm_teacher_detached_and_same_latent (test_flowsb.ModelTests) ... ok
+test_internal_generation_losses_reach_noise_head (test_flowsb.ModelTests) ... ok
+test_interpolant_labels_and_both_student_gradients (test_flowsb.ModelTests) ... ok
+test_interpolant_uses_canonical_detached_pairs (test_flowsb.ModelTests) ... ok
+test_loader_resume_and_distinct_streams (test_flowsb.ModelTests) ... ok
+test_loss_weights_and_real_time_entropy_factor (test_flowsb.ModelTests) ... ok
+test_mind_constant_images_and_gradient (test_flowsb.ModelTests) ... ok
+test_noise_and_corrected_endpoint_gradients (test_flowsb.ModelTests) ... ok
+test_noise_independent_of_latent_and_feature_interface (test_flowsb.ModelTests) ... ok
+test_optional_nce_edge_and_core_ablation (test_flowsb.ModelTests) ... ok
+test_prefix_detached (test_flowsb.ModelTests) ... ok
+test_shape_unbounded_output_and_time_gradient (test_flowsb.ModelTests) ... ok
+test_auc_ties_and_fixed_threshold (test_scorer_study.Study) ... ok
+test_baseline_matches_production_pair_scores (test_scorer_study.Study) ... ok
+test_operating_point_and_patient_resampling (test_scorer_study.Study) ... ok
+test_partitions (test_scorer_study.Study) ... ok
+test_reflection_and_matched_geometry (test_scorer_study.Study) ... ok
+test_same_domain_and_exact_adjacency (test_scorer_study.Study) ... ok
+test_adjacent_in_source_coordinates_and_control (test_v3_data.Data) ... ok
+test_independent_training_files_and_strict_eval_names (test_v3_data.Data) ... ok
+test_index_for_shuffled_png_and_estimated_easy_metadata (test_v3_data.Data) ... ok
+test_logits_and_freezing (test_v3_data.Data) ... ok
+test_registered_append_and_original_population (test_v3_data.Data) ... ok
+test_splits_shards_and_negatives (test_v3_data.Data) ... ok
+trainA 1 exact matches
+trainB 1 exact matches
+valA 1 exact matches
+valB 1 exact matches
+testA 1 exact matches
+testB 1 exact matches
+<temp>/valid.slices.csv 3 subjects
+trainA 1 exact matches
+trainB 1 exact matches
+trainA 1 exact matches
+trainB 1 exact matches
+test_subset_index_never_crosses_domains_or_splits (test_v3_data.Data) ... ok
+VJP + backward gradient max error 0.0 Adam max error 0.0
+test_two_ranks (test_v3_distributed.Distributed) ...
+synced G/D/E/DC, optimizer and FIFO, global overflow skip OK
+ok
+test_critic_and_auxiliary (test_v3_gradients.Gradients) ... ok
+test_cycle_independent (test_v3_gradients.Gradients) ... ok
+test_freeze_then_adapt_and_invalid_negative (test_v3_gradients.Gradients) ... ok
+test_mirror_accumulation (test_v3_gradients.Gradients) ... ok
+test_optional_branches (test_v3_gradients.Gradients) ... ok
+test_requires_pretraining (test_v3_gradients.Gradients) ... ok
+test_routes_internal_and_boundary (test_v3_gradients.Gradients) ... ok
+test_sb_coefficients_and_local_logsumexp (test_v3_gradients.Gradients) ... ok
+test_two_sided_scaling_and_progress_sign (test_v3_gradients.Gradients) ... ok
+test_external_worker_never_spawns_an_agent (test_v3_launch.Launch) ... ok
+test_policy_precedes_group_and_cleanup_on_failure (test_v3_launch.Launch) ... ok
+test_site_policy_and_override (test_v3_launch.Launch) ... ok
+test_slurm_mask_and_limits (test_v3_launch.Launch) ... ok
+[FlowSB] generic static rendezvous <loopback> workers=2 python=python.exe
+test_static_agent_uses_current_interpreter (test_v3_launch.Launch) ... ok
+test_detached_history_and_replay (test_v3_math.Math) ... ok
+test_grid_and_compensation (test_v3_math.Math) ... ok
+test_mmd_only_current (test_v3_math.Math) ... ok
+test_queue_transaction (test_v3_math.Math) ... ok
+test_spatial_posterior (test_v3_math.Math) ... ok
+test_combined_pretraining_matches_individual_runs (test_v3_runtime.Runtime) ...
+ok
+test_end_to_end_resume (test_v3_runtime.Runtime) ...
+ok
+test_legacy_v3_resume_and_new_dataset_guard (test_v3_runtime.Runtime) ... Legacy checkpoint: CSV digest cannot verify PNG file order. Check the training split.
+ok
+test_saved_states (test_v3_runtime.Runtime) ...
+ok
+test_slice_weights_and_inf (test_v3_runtime.Runtime) ... ok
+test_full_size_latent_and_no_extra_final_call (test_v3_stages.Stages) ... ok
+test_progressive_ablations (test_v3_stages.Stages) ... ok
+----------------------------------------------------------------------
+Ran 78 tests in 27.777s
+OK
+
+python -B -m unittest discover -s tests
+trainA 1 exact matches
+trainB 1 exact matches
+valA 1 exact matches
+valB 1 exact matches
+testA 1 exact matches
+testB 1 exact matches
+<temp>/valid.slices.csv 3 subjects
+trainA 1 exact matches
+trainB 1 exact matches
+trainA 1 exact matches
+trainB 1 exact matches
+VJP + backward gradient max error 0.0 Adam max error 0.0
+...................................................
+synced G/D/E/DC, optimizer and FIFO, global overflow skip OK
+[FlowSB] generic static rendezvous <loopback> workers=2 python=python.exe
+....................
+.
+.Legacy checkpoint: CSV digest cannot verify PNG file order. Check the training split.
+.
+....
+----------------------------------------------------------------------
+Ran 78 tests in 32.788s
+OK
